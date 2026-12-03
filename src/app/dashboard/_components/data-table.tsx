@@ -18,7 +18,7 @@ export function DataTable({ files, trash }: { files: FileEntry[]; trash: boolean
         <tbody>
           {files.map((file) => (
             <tr key={file._id}>
-              <td><FileName file={file} /></td>
+              <td><FileName file={file} showFormatBadge /></td>
               <td className="hide-small">{trash && !file.deletedAt ? "—" : <FileDate time={file.deletedAt ?? file._creationTime} />}</td>
               <td className="hide-medium">{fileSize(file.size)}</td>
               <td className="hide-medium">{file.author}</td>

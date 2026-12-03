@@ -4,6 +4,7 @@ const here = (name) => fileURLToPath(new URL(name, import.meta.url));
 
 const config = {
   root: here("./"),
+  publicDir: here("../../../public"),
   esbuild: { jsx: "automatic" },
   define: { "process.env.NEXT_PUBLIC_CONVEX_SITE_URL": JSON.stringify("http://127.0.0.1:3218") },
   resolve: {

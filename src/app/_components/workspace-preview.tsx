@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { FolderClosed, Layers2, LayoutGrid, List, RotateCcw, Search, Star, Trash2, X } from "lucide-react";
+import { FolderClosed, LayoutGrid, List, PanelLeftClose, PanelLeftOpen, RotateCcw, Search, Star, Trash2, X } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import { FileGlyph, fileTypeLabel, type FileKind } from "@/components/global/file-glyph";
 
 type SampleFile = {
@@ -18,6 +19,8 @@ const sampleFiles: SampleFile[] = [
   { name: "Team budget.csv", type: "csv", date: "Yesterday", size: "48 KB" },
   { name: "Moodboard.png", type: "image", date: "Nov 28", size: "2.6 MB", starred: true },
   { name: "Meeting notes.pdf", type: "pdf", date: "Nov 24", size: "830 KB" },
+  { name: "Research exports.csv", type: "csv", date: "Nov 22", size: "62 KB" },
+  { name: "Workshop photo.jpg", type: "image", date: "Nov 21", size: "1.8 MB" },
   { name: "First draft.pdf", type: "pdf", date: "Nov 20", size: "275 KB", trashed: true },
 ];
 
@@ -32,6 +35,9 @@ export function WorkspacePreview() {
   const [view, setView] = useState<(typeof views)[number]["key"]>("all");
   const [search, setSearch] = useState("");
   const [grid, setGrid] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const reducedMotion = useReducedMotion();
+  const SidebarIcon = sidebarOpen ? PanelLeftClose : PanelLeftOpen;
   const [selectedName, setSelectedName] = useState<string>();
   const [notice, setNotice] = useState("");
   const glint = useRef<HTMLSpanElement>(null);
@@ -72,11 +78,17 @@ export function WorkspacePreview() {
     <div id="workspace" className="preview-stage" aria-label="Interactive workspace preview"
       onPointerMove={moveGlint} onPointerLeave={hideGlint}>
       <div className="preview-window fs-glass">
-        <div className="preview-titlebar"><span>Workspace preview</span></div>
-        <div className="preview-body">
-          <aside className="preview-sidebar">
-            <div className="preview-workspace"><span><Layers2 size={16} aria-hidden="true" /></span> Studio North</div>
-            <p>Library</p>
+        <div className="preview-titlebar">
+          <button type="button" className="fs-icon-button fs-glass preview-sidebar-toggle" aria-controls="preview-sidebar"
+            aria-expanded={sidebarOpen} aria-label={sidebarOpen ? "Hide preview sidebar" : "Show preview sidebar"}
+            onClick={() => setSidebarOpen(!sidebarOpen)}>
+            <SidebarIcon size={18} aria-hidden="true" />
+          </button>
+          <span>FileStore preview</span>
+          <span className="preview-demo-label">Sample files</span>
+        </div>
+        <div className="preview-body" data-sidebar={sidebarOpen ? "open" : "closed"}>
+          <aside className="preview-sidebar" id="preview-sidebar" hidden={!sidebarOpen}>
             <nav aria-label="Preview library">
               {views.map(({ key, label, Icon }) => (
                 <button key={key} type="button" aria-pressed={key === view} onClick={() => {
@@ -91,8 +103,8 @@ export function WorkspacePreview() {
           </aside>
           <section className="preview-content" aria-label="Sample documents">
             <div className="preview-content-top">
-              <div><div className="crumb">Studio North / Library</div><h2>{views.find(({ key }) => key === view)?.label}</h2></div>
-              <label className="fs-search preview-search">
+              <h2>{views.find(({ key }) => key === view)?.label}</h2>
+              <label className="fs-search preview-search fs-glass">
                 <Search size={15} aria-hidden="true" />
                 <input aria-label="Search sample files" placeholder="Search files" value={search} onChange={(event) => {
                   setSearch(event.target.value);
@@ -102,14 +114,16 @@ export function WorkspacePreview() {
             </div>
             <div className="preview-list-header">
               <span>{showing.length} {showing.length === 1 ? "file" : "files"}</span>
-              <div className="view-switch" role="group" aria-label="Preview layout">
+              <div className="view-switch fs-glass" role="group" aria-label="Preview layout">
                 <button type="button" onClick={() => setGrid(false)} aria-pressed={!grid} aria-label="Preview list view"><List size={16} /></button>
                 <button type="button" onClick={() => setGrid(true)} aria-pressed={grid} aria-label="Preview grid view"><LayoutGrid size={15} /></button>
               </div>
             </div>
             <span role="status" className={notice ? "preview-status" : "sr-only"}>{notice}</span>
             {selected && (
-              <section className="preview-details fs-glass" aria-label="Sample file details">
+              <motion.section className="preview-details fs-glass" aria-label="Sample file details" key={selected.name}
+                initial={reducedMotion ? false : { opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.16, ease: "easeOut" }}>
                 <div className="preview-details-main">
                   <FileGlyph type={selected.type} />
                   <div>
@@ -141,7 +155,7 @@ export function WorkspacePreview() {
                     </>
                   )}
                 </div>
-              </section>
+              </motion.section>
             )}
             <div className={grid ? "preview-grid" : "preview-file-list"}>
               {!grid && <div className="preview-file-head"><span>Name</span><span>Added</span><span>Size</span></div>}

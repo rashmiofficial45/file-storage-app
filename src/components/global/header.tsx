@@ -3,7 +3,7 @@ import { auth } from "@clerk/nextjs/server";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { Brand } from "./brand";
-import { AppearanceMenu } from "./appearance-menu";
+import { AppearanceToggle } from "./appearance-toggle";
 
 export function OpenWorkspace({ signedIn, className = "fs-button fs-primary", children }: {
   signedIn: boolean;
@@ -32,7 +32,7 @@ export default async function Header() {
           <Link href="/#workflow">Workflow</Link>
         </nav>
         <div className="site-nav-actions">
-          <AppearanceMenu />
+          <AppearanceToggle />
           {!userId && (
             <SignInButton mode="modal">
               <button type="button" className="fs-button fs-plain">Sign in</button>

@@ -19,8 +19,17 @@ test("opens the preview and lets visitors search and switch sample views", async
   await page.goto("/");
   await page.getByRole("link", { name: "Try the preview" }).click();
   await expect(page).toHaveURL(/#workspace$/);
+  const window = page.locator(".preview-window");
+  const viewport = page.viewportSize()!;
+  const box = (await window.boundingBox())!;
+  expect(box.width).toBeGreaterThan(viewport.width * 0.9);
+  expect(box.height).toBeGreaterThan(viewport.height * 0.85);
 
   const library = page.getByRole("navigation", { name: "Preview library" });
+  await page.getByRole("button", { name: "Hide preview sidebar" }).click();
+  await expect(library).toBeHidden();
+  await page.getByRole("button", { name: "Show preview sidebar" }).click();
+  await expect(library).toBeVisible();
   const samples = page.getByRole("region", { name: "Sample documents" });
   await library.getByRole("button", { name: "Favorites" }).click();
   await expect(samples.getByText("Project brief.pdf")).toBeVisible();
@@ -83,18 +92,15 @@ test("offers only Light and Dark and remembers the selected appearance", async (
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
   await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
-  const appearance = page.getByRole("button", { name: "Appearance" });
-  await appearance.click();
-  await expect(page.getByRole("menuitemradio")).toHaveCount(2);
-  await page.getByRole("menuitemradio", { name: "Dark", exact: true }).click();
+  await page.getByRole("button", { name: "Switch to Dark mode" }).click();
+  await expect(page.getByRole("menuitemradio")).toHaveCount(0);
   await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
   await expect(page.locator("html")).toHaveClass(/dark/);
 
   await page.emulateMedia({ colorScheme: "light" });
   await page.reload();
   await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
-  await appearance.click();
-  await page.getByRole("menuitemradio", { name: "Light", exact: true }).click();
+  await page.getByRole("button", { name: "Switch to Light mode" }).click();
   await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
 });
 

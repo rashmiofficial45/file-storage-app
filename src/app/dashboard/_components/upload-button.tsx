@@ -9,7 +9,7 @@ import {
 import { useToast } from "@/components/ui/use-toast";
 import { convexSiteUrl } from "@/lib/convex-site";
 import {
-  getFormat, MAX_FILE_NAME_LENGTH, MAX_UPLOAD_BYTES, UPLOAD_ACCEPT,
+  cleanFileName, getFormat, MAX_FILE_NAME_LENGTH, MAX_UPLOAD_BYTES, UPLOAD_ACCEPT,
 } from "../../../../convex/filePolicy";
 
 export default function UploadButton({ orgId }: { orgId: string }) {
@@ -48,10 +48,30 @@ export default function UploadButton({ orgId }: { orgId: string }) {
   async function upload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
-    if (!file || !getFormat(name.trim())) {
-      setError("Choose a file and keep its supported extension in the name.");
+    const originalFormat = file && getFormat(file.name);
+    if (!file || !originalFormat) {
+      setError("Choose a supported file to upload.");
       return;
     }
+
+    const typedName = cleanFileName(name);
+    if (!typedName || typedName.startsWith(".")) {
+      setError("Enter a file name.");
+      return;
+    }
+
+    const originalExtension = file.name.slice(file.name.lastIndexOf("."));
+    const typedFormat = getFormat(typedName);
+    if (typedFormat && typedFormat.mime !== originalFormat.mime) {
+      setError(`Use the ${originalExtension.toLowerCase()} extension for this file.`);
+      return;
+    }
+    const uploadName = typedFormat ? typedName : typedName + originalExtension;
+    if (uploadName.length > MAX_FILE_NAME_LENGTH) {
+      setError(`Use ${MAX_FILE_NAME_LENGTH} characters or fewer, including the file extension.`);
+      return;
+    }
+
     setBusy(true);
     setError("");
     try {
@@ -63,17 +83,17 @@ export default function UploadButton({ orgId }: { orgId: string }) {
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/octet-stream",
           "X-Workspace-Id": orgId,
-          "X-File-Name": encodeURIComponent(name.trim()),
+          "X-File-Name": encodeURIComponent(uploadName),
         },
         body: file,
       });
-      if (!response.ok) {
-        const details = await response.json().catch(() => null);
-        throw new Error(details?.message || "The upload could not be completed. Try again.");
+      const details = await response.json().catch(() => null);
+      if (!response.ok || typeof details?.id !== "string" || !details.id) {
+        throw new Error(details?.message || "The upload could not be confirmed. Try again.");
       }
       reset();
       setOpen(false);
-      toast({ title: "File uploaded", description: name.trim() });
+      toast({ title: "File uploaded", description: uploadName });
     } catch (cause) {
       setError(cause instanceof Error && cause.message !== "Failed to fetch"
         ? cause.message : "The upload could not be completed. Check your connection and try again.");

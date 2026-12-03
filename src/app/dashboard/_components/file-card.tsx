@@ -7,9 +7,16 @@ export default function FileCard({ file }: { file: FileEntry }) {
   return (
     <article className="library-card">
       <div className={`library-card-art art-${file.types}`}>
-        {file.types === "image" && !file.shouldDelete
-          ? <ImageThumbnail file={file} />
-          : <FileGlyph type={file.types} />}
+        <div className="library-folder" aria-hidden="true">
+          <span className="library-folder-sheet" />
+          <span className="library-folder-sheet library-folder-preview"
+            style={file.types === "image" && !file.shouldDelete
+              ? { backgroundImage: `url("${fileHref(file)}")` }
+              : undefined} />
+          <span className="library-folder-front">
+            <FileGlyph type={file.types} />
+          </span>
+        </div>
         <FileCardAction file={file} />
       </div>
       <div className="library-card-body">
@@ -20,15 +27,5 @@ export default function FileCard({ file }: { file: FileEntry }) {
         </div>
       </div>
     </article>
-  );
-}
-
-function ImageThumbnail({ file }: { file: FileEntry }) {
-  // An authenticated same-origin response can be used directly by the browser cache policy.
-  const preview = fileHref(file);
-  return (
-    <span className="file-thumbnail" style={{ backgroundImage: `url("${preview}")` }} aria-hidden="true">
-      <FileGlyph type="image" />
-    </span>
   );
 }

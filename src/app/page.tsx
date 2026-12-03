@@ -3,13 +3,21 @@ import { ArrowDown, ArrowRight, FolderSearch, History, UsersRound } from "lucide
 import Link from "next/link";
 import Header, { OpenWorkspace } from "@/components/global/header";
 import { Brand } from "@/components/global/brand";
+import { FileGlyph, type FileKind } from "@/components/global/file-glyph";
+import { MAX_UPLOAD_BYTES, TRASH_RETENTION_DAYS } from "../../convex/filePolicy";
 import { WorkspacePreview } from "./_components/workspace-preview";
 
 const workflow = [
   { title: "Find the right file", description: "Search by name or filter by format. Star the files you come back to often.", Icon: FolderSearch },
   { title: "Work together", description: "Switch between your personal library and shared team workspaces. Updates appear as your team makes them.", Icon: UsersRound },
-  { title: "Recover what you removed", description: "Move a file to Trash and restore it within 30 days. File owners and workspace admins control removal.", Icon: History },
+  { title: "Recover what you removed", description: `Move a file to Trash and restore it within ${TRASH_RETENTION_DAYS} days. File owners and workspace admins control removal.`, Icon: History },
 ];
+
+const formats = [
+  { type: "pdf", name: "PDF", description: "Reports, briefs, and reference documents." },
+  { type: "csv", name: "CSV", description: "Budgets, inventories, and data exports." },
+  { type: "image", name: "PNG and JPEG", description: "Screenshots, photographs, and visual references." },
+] satisfies { type: FileKind; name: string; description: string }[];
 
 export default async function Home() {
   const { userId } = await auth();
@@ -33,8 +41,9 @@ export default async function Home() {
               </div>
             </div>
           </div>
-          <WorkspacePreview />
         </section>
+
+        <WorkspacePreview />
 
         <section id="workflow" className="workflow-shell">
           <div className="workflow-inner">
@@ -49,6 +58,20 @@ export default async function Home() {
               ))}
             </div>
           </div>
+        </section>
+        <section className="home-formats" aria-labelledby="formats-title">
+          <div>
+            <h2 id="formats-title">The formats you work with</h2>
+            <p>Upload files up to {MAX_UPLOAD_BYTES / (1024 * 1024)} MB each.</p>
+          </div>
+          <ul className="fs-glass">
+            {formats.map(({ type, name, description }) => (
+              <li key={type}>
+                <FileGlyph type={type} />
+                <div><h3>{name}</h3><p>{description}</p></div>
+              </li>
+            ))}
+          </ul>
         </section>
       </main>
       <footer className="site-footer">

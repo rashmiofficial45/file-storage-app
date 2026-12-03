@@ -55,11 +55,11 @@ describe("files", () => {
     const { admin, addFile } = await setup();
     const decisions = await addFile("Decisions.pdf");
     const budget = await addFile("Budget.csv", csv);
-    const screenshot = await addFile("Screenshot.png", png);
+    const screenshot = await addFile("nn.png", png);
 
     const files = await admin.query(api.files.getFiles, { orgId: workspace });
     expect(files.map(({ _id, name, types }) => [_id, name, types])).toEqual([
-      [screenshot, "Screenshot.png", "image"],
+      [screenshot, "nn.png", "image"],
       [budget, "Budget.csv", "csv"],
       [decisions, "Decisions.pdf", "pdf"],
     ]);

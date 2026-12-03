@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { OrganizationSwitcher, UserButton } from "@clerk/nextjs";
+import { OrganizationSwitcher, UserButton, useOrganization, useUser } from "@clerk/nextjs";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import { AppearanceMenu } from "@/components/global/appearance-menu";
-import { Brand } from "@/components/global/brand";
+import { usePathname } from "next/navigation";
+import { AppearanceToggle } from "@/components/global/appearance-toggle";
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import SideNav from "./side-nav";
+import { WorkspaceSearchControls, WorkspaceSearchTrigger } from "./_components/search-bar";
 
 const sidebarKey = "filestore-sidebar";
 const sidebarChange = "filestore:sidebar";
@@ -34,6 +35,10 @@ function expandedOnServer() {
 
 export function DashboardFrame({ children }: { children: React.ReactNode }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const pathname = usePathname();
+  const { user } = useUser();
+  const { organization } = useOrganization();
+  const searchScope = `${organization?.id ?? user?.id ?? ""}:${pathname}`;
   useEffect(() => {
     const narrowScreen = window.matchMedia("(max-width: 720px)");
     const closeDrawerOnDesktop = (event: MediaQueryListEvent) => {
@@ -51,46 +56,63 @@ export function DashboardFrame({ children }: { children: React.ReactNode }) {
       <aside className="dashboard-sidebar fs-glass" id="dashboard-sidebar">
         <SideNav />
       </aside>
-      <div className="dashboard-frame">
-        <header className="dashboard-header fs-glass">
-          <div className="dashboard-header-inner">
-            <div className="dashboard-brand">
-              <button type="button" className="fs-icon-button sidebar-toggle desktop-sidebar-toggle"
-                aria-label={toggleLabel} title={toggleLabel} aria-expanded={!collapsed} aria-controls="dashboard-sidebar"
-                onClick={() => {
-                  const next = collapsed ? "expanded" : "collapsed";
-                  try { localStorage.setItem(sidebarKey, next); }
-                  catch { document.documentElement.dataset.sidebar = next; }
-                  window.dispatchEvent(new Event(sidebarChange));
-                }}>
-                <ToggleIcon size={21} aria-hidden="true" />
-              </button>
-              <span className="dashboard-context">Workspace</span>
-              <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
-                <SheetTrigger asChild>
-                  <button type="button" className="fs-icon-button sidebar-toggle mobile-sidebar-toggle" aria-label="Open sidebar">
-                    <PanelLeftOpen size={21} aria-hidden="true" />
-                  </button>
-                </SheetTrigger>
-                <SheetContent side="left" className="dashboard-drawer fs-glass">
-                  <SheetTitle className="sr-only">Workspace navigation</SheetTitle>
-                  <SheetDescription className="sr-only">Open All files, Favorites, or Trash.</SheetDescription>
-                  <SideNav onNavigate={() => setDrawerOpen(false)} />
-                </SheetContent>
-              </Sheet>
-              <div className="dashboard-mobile-brand"><Brand /></div>
+      <WorkspaceSearchControls scope={searchScope}>
+        <div className="dashboard-frame">
+          <header className="dashboard-header fs-glass">
+            <div className="dashboard-header-inner">
+              <div className="dashboard-brand">
+                <button type="button" className="fs-icon-button fs-glass sidebar-toggle desktop-sidebar-toggle"
+                  aria-label={toggleLabel} title={toggleLabel} aria-expanded={!collapsed} aria-controls="dashboard-sidebar"
+                  onClick={() => {
+                    const next = collapsed ? "expanded" : "collapsed";
+                    try { localStorage.setItem(sidebarKey, next); }
+                    catch { document.documentElement.dataset.sidebar = next; }
+                    window.dispatchEvent(new Event(sidebarChange));
+                  }}>
+                  <ToggleIcon size={21} aria-hidden="true" />
+                </button>
+                <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
+                  <SheetTrigger asChild>
+                    <button type="button" className="fs-icon-button fs-glass sidebar-toggle mobile-sidebar-toggle" aria-label="Open sidebar">
+                      <PanelLeftOpen size={21} aria-hidden="true" />
+                    </button>
+                  </SheetTrigger>
+                  <SheetContent side="left" className="dashboard-drawer fs-glass">
+                    <SheetTitle className="sr-only">Workspace navigation</SheetTitle>
+                    <SheetDescription className="sr-only">Open All files, Favorites, or Trash.</SheetDescription>
+                    <SideNav onNavigate={() => setDrawerOpen(false)} />
+                  </SheetContent>
+                </Sheet>
+                <WorkspaceSearchTrigger />
+              </div>
+              <div className="account-controls">
+                <OrganizationSwitcher
+                  appearance={{ elements: {
+                    rootBox: "workspace-switcher",
+                    organizationSwitcherTrigger: "workspace-trigger",
+                    organizationPreviewTextContainer: "account-name",
+                    organizationPreviewMainIdentifier: "account-identifier",
+                    organizationSwitcherPopoverCard: "account-popover",
+                    organizationSwitcherPopoverMain: "account-popover-main",
+                    organizationSwitcherPreviewButton: "account-menu-row",
+                    organizationSwitcherPopoverActionButton: "account-menu-row",
+                    organizationSwitcherPopoverActionButtonIconBox: "account-menu-icon",
+                  } }}
+                />
+                <AppearanceToggle />
+                <UserButton appearance={{ elements: {
+                  userButtonTrigger: "account-avatar-trigger",
+                  userButtonPopoverCard: "account-popover",
+                  userButtonPopoverMain: "account-popover-main",
+                  userButtonPopoverActionButton: "account-menu-row",
+                  userButtonPopoverActionButtonIconBox: "account-menu-icon",
+                } }} />
+              </div>
             </div>
-            <div className="account-controls">
-              <OrganizationSwitcher
-                appearance={{ elements: { rootBox: "workspace-switcher", organizationSwitcherTrigger: "workspace-trigger" } }}
-              />
-              <AppearanceMenu />
-              <UserButton />
-            </div>
-          </div>
-        </header>
-        <main className="dashboard-main" id="main-content">{children}</main>
-      </div>
+          </header>
+          <main className="dashboard-main" id="main-content">{children}</main>
+        </div>
+      </WorkspaceSearchControls>
     </div>
   );
 }

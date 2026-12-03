@@ -19,6 +19,7 @@ const samples: SampleFile[] = [
   { _id: "budget", _creationTime: 1784131200000, name: "Team budget.csv", types: "csv", size: 49_152, author: "Avery Quinn", canManage: false, isFavourited: false, shouldDelete: false },
   { _id: "moodboard", _creationTime: 1784044800000, name: "Moodboard.png", types: "image", size: 3_144_567, author: "Jamie Davis", canManage: true, isFavourited: false, shouldDelete: false },
   { _id: "meeting", _creationTime: 1783958400000, name: "Meeting notes.pdf", types: "pdf", size: 763_000, author: "Jamie Davis", canManage: true, isFavourited: false, shouldDelete: false },
+  { _id: "photo", _creationTime: 1783915200000, name: "Workshop.photo.JPEG", types: "image", size: 420_800, author: "Jamie Davis", canManage: true, isFavourited: false, shouldDelete: false },
 ];
 
 const stateKey = "filestore-dashboard-fixture";
@@ -32,7 +33,8 @@ function subscribe(listener: () => void) {
 }
 
 export function useConvexAuth() {
-  return { isAuthenticated: true, isLoading: false };
+  const isLoading = new URLSearchParams(window.location.search).has("auth-pending");
+  return { isAuthenticated: !isLoading, isLoading };
 }
 
 export function useQuery(

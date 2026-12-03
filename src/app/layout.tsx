@@ -24,6 +24,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           signInFallbackRedirectUrl="/dashboard/files"
           signUpFallbackRedirectUrl="/dashboard/files"
           appearance={{
+            elements: { spinner: "auth-spinner" },
             variables: {
               colorPrimary: "var(--primary-fill)",
               colorPrimaryForeground: "var(--on-primary)",
