@@ -131,13 +131,27 @@ test("keeps the actual PNG extension when uploading with a short name", async ({
     expect(route.request().postDataBuffer()).toEqual(png);
     await route.fulfill({ status: 201, json: { id: "uploaded-png" } });
   });
-  const name = dialog.getByRole("textbox", { name: "File name" });
+  const trigger = dialog.getByRole("button", { name: "Rename file" });
+  await trigger.click();
+  const rename = page.getByRole("dialog", { name: "Rename file" });
+  const name = rename.getByRole("textbox", { name: "File name" });
+  await expect(name).toBeFocused();
+  await name.fill("discarded");
+  await rename.getByRole("button", { name: "Cancel" }).click();
+  await expect(trigger).toBeFocused();
+  await expect(dialog.getByText("profile.png", { exact: true })).toBeVisible();
+
+  await trigger.click();
   await name.fill("nn.pdf");
-  await dialog.getByRole("button", { name: "Upload file" }).click();
-  await expect(dialog.getByRole("alert")).toHaveText("Use the .png extension for this file.");
+  await rename.getByRole("button", { name: "Save name" }).click();
+  await expect(rename.getByRole("alert")).toHaveText("Use the .png extension for this file.");
   expect(attempts).toBe(0);
 
   await name.fill("nn");
+  await name.press("Enter");
+  await expect(rename).toHaveCount(0);
+  await expect(dialog.getByText("nn.png", { exact: true })).toBeVisible();
+  expect(attempts).toBe(0);
   await dialog.getByRole("button", { name: "Upload file" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByText("nn.png", { exact: true })).toBeVisible();

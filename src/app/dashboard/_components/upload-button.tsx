@@ -1,10 +1,10 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import { useAuth } from "@clerk/nextjs";
-import { CloudUpload, Plus } from "lucide-react";
+import { CloudUpload, Pencil, Plus } from "lucide-react";
 import {
-  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger,
+  Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/use-toast";
 import { convexSiteUrl } from "@/lib/convex-site";
@@ -12,7 +12,78 @@ import {
   cleanFileName, getFormat, MAX_FILE_NAME_LENGTH, MAX_UPLOAD_BYTES, UPLOAD_ACCEPT,
 } from "../../../../convex/filePolicy";
 
+function getUploadName(file: File, name: string) {
+  const typedName = cleanFileName(name);
+  if (!typedName || typedName.startsWith(".")) throw new Error("Enter a file name.");
+
+  const originalFormat = getFormat(file.name);
+  const extension = file.name.slice(file.name.lastIndexOf("."));
+  const typedFormat = getFormat(typedName);
+  if (typedFormat && typedFormat.mime !== originalFormat?.mime) {
+    throw new Error(`Use the ${extension.toLowerCase()} extension for this file.`);
+  }
+
+  const uploadName = typedFormat ? typedName : typedName + extension;
+  if (uploadName.length > MAX_FILE_NAME_LENGTH) {
+    throw new Error(`Use ${MAX_FILE_NAME_LENGTH} characters or fewer, including the file extension.`);
+  }
+  return uploadName;
+}
+
+function RenameFileDialog({ file, name, disabled, onSave }: {
+  file: File;
+  name: string;
+  disabled: boolean;
+  onSave: (name: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState(name);
+  const [error, setError] = useState("");
+
+  function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    try {
+      onSave(getUploadName(file, draft));
+      setOpen(false);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Enter a valid file name.");
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={(next) => {
+      if (next) { setDraft(name); setError(""); }
+      setOpen(next);
+    }}>
+      <DialogTrigger asChild>
+        <button type="button" className="fs-button fs-secondary shrink-0" disabled={disabled}>
+          <Pencil size={15} aria-hidden="true" /> Rename file
+        </button>
+      </DialogTrigger>
+      <DialogContent className="fs-dialog">
+        <DialogHeader>
+          <DialogTitle>Rename file</DialogTitle>
+          <DialogDescription>Choose the name this file will have after upload.</DialogDescription>
+        </DialogHeader>
+        <form className="upload-form" onSubmit={save}>
+          <label className="upload-name">
+            File name
+            <input value={draft} maxLength={MAX_FILE_NAME_LENGTH}
+              aria-invalid={Boolean(error)} onChange={(event) => { setDraft(event.target.value); setError(""); }} />
+          </label>
+          {error && <p className="danger-text" role="alert">{error}</p>}
+          <div className="flex flex-wrap justify-end gap-2">
+            <DialogClose asChild><button type="button" className="fs-button fs-secondary">Cancel</button></DialogClose>
+            <button type="submit" className="fs-button fs-primary">Save name</button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function UploadButton({ orgId }: { orgId: string }) {
+  const formId = useId();
   const { getToken } = useAuth();
   const { toast } = useToast();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -48,33 +119,11 @@ export default function UploadButton({ orgId }: { orgId: string }) {
   async function upload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
-    const originalFormat = file && getFormat(file.name);
-    if (!file || !originalFormat) {
-      setError("Choose a supported file to upload.");
-      return;
-    }
-
-    const typedName = cleanFileName(name);
-    if (!typedName || typedName.startsWith(".")) {
-      setError("Enter a file name.");
-      return;
-    }
-
-    const originalExtension = file.name.slice(file.name.lastIndexOf("."));
-    const typedFormat = getFormat(typedName);
-    if (typedFormat && typedFormat.mime !== originalFormat.mime) {
-      setError(`Use the ${originalExtension.toLowerCase()} extension for this file.`);
-      return;
-    }
-    const uploadName = typedFormat ? typedName : typedName + originalExtension;
-    if (uploadName.length > MAX_FILE_NAME_LENGTH) {
-      setError(`Use ${MAX_FILE_NAME_LENGTH} characters or fewer, including the file extension.`);
-      return;
-    }
-
+    if (!file) return;
     setBusy(true);
     setError("");
     try {
+      const uploadName = getUploadName(file, name);
       const token = await getToken({ template: "convex" });
       if (!token) throw new Error("Your session expired. Sign in and try again.");
       const response = await fetch(new URL("/files/upload", convexSiteUrl()), {
@@ -112,7 +161,7 @@ export default function UploadButton({ orgId }: { orgId: string }) {
           <DialogTitle>Upload a file</DialogTitle>
           <DialogDescription>PDF, CSV, PNG, or JPEG. Up to 10 MB per file.</DialogDescription>
         </DialogHeader>
-        <form onSubmit={upload} className="upload-form">
+        <form id={formId} onSubmit={upload} className="upload-form">
           <input
             type="file"
             ref={fileInput}
@@ -137,20 +186,19 @@ export default function UploadButton({ orgId }: { orgId: string }) {
             onClick={() => fileInput.current?.click()}>
             <CloudUpload size={26} aria-hidden="true" />
             <strong>{file ? "Choose a different file" : "Choose a file"}</strong>
-            <span>{file?.name ?? "Or drag one here"}</span>
+            {!file && <span>Or drag one here</span>}
           </button>
-          {file && (
-            <label className="upload-name">
-              File name
-              <input name="name" value={name} disabled={busy} required maxLength={MAX_FILE_NAME_LENGTH}
-                onChange={(event) => setName(event.target.value)} />
-            </label>
-          )}
           {error && <p className="danger-text" role="alert">{error}</p>}
-          <button className="fs-button fs-primary" type="submit" disabled={!file || busy}>
-            {busy ? "Uploading…" : "Upload file"}
-          </button>
         </form>
+        {file && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="min-w-0 flex-1 break-all text-sm font-semibold">{name}</p>
+            <RenameFileDialog file={file} name={name} disabled={busy} onSave={(next) => { setName(next); setError(""); }} />
+          </div>
+        )}
+        <button className="fs-button fs-primary" type="submit" form={formId} disabled={!file || busy}>
+          {busy ? "Uploading…" : "Upload file"}
+        </button>
       </DialogContent>
     </Dialog>
   );
