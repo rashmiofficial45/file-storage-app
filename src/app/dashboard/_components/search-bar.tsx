@@ -2,7 +2,6 @@
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Search, X } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
 
 const searchId = "workspace-search";
 const triggerId = "workspace-search-trigger";
@@ -81,15 +80,12 @@ export function WorkspaceSearchTrigger() {
 export function SearchBar() {
   const { query, setQuery, close } = useWorkspaceSearch();
   const input = useRef<HTMLInputElement>(null);
-  const reducedMotion = useReducedMotion();
 
   useEffect(() => input.current?.focus(), []);
 
   return (
-    <motion.div id="workspace-search-panel" role="search" aria-label="Search workspace files"
-      className="fs-search workspace-search fs-glass"
-      initial={reducedMotion ? false : { opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.18, ease: "easeOut" }}
+    <div id="workspace-search-panel" role="search" aria-label="Search workspace files"
+      className="fs-search workspace-search fs-glass fs-panel-enter"
       onKeyDown={(event) => {
         if (event.key === "Escape") {
           event.preventDefault();
@@ -104,6 +100,6 @@ export function SearchBar() {
       <button type="button" className="close-search" onClick={close} aria-label="Close search">
         <kbd aria-hidden="true">Esc</kbd>
       </button>
-    </motion.div>
+    </div>
   );
 }

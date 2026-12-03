@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { FolderClosed, LayoutGrid, List, PanelLeftClose, PanelLeftOpen, RotateCcw, Search, Star, Trash2, X } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
 import { FileGlyph, fileTypeLabel, type FileKind } from "@/components/global/file-glyph";
 
 type SampleFile = {
@@ -36,7 +35,6 @@ export function WorkspacePreview() {
   const [search, setSearch] = useState("");
   const [grid, setGrid] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const reducedMotion = useReducedMotion();
   const SidebarIcon = sidebarOpen ? PanelLeftClose : PanelLeftOpen;
   const [selectedName, setSelectedName] = useState<string>();
   const [notice, setNotice] = useState("");
@@ -121,9 +119,7 @@ export function WorkspacePreview() {
             </div>
             <span role="status" className={notice ? "preview-status" : "sr-only"}>{notice}</span>
             {selected && (
-              <motion.section className="preview-details fs-glass" aria-label="Sample file details" key={selected.name}
-                initial={reducedMotion ? false : { opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.16, ease: "easeOut" }}>
+              <section className="preview-details fs-glass fs-panel-enter" aria-label="Sample file details" key={selected.name}>
                 <div className="preview-details-main">
                   <FileGlyph type={selected.type} />
                   <div>
@@ -155,7 +151,7 @@ export function WorkspacePreview() {
                     </>
                   )}
                 </div>
-              </motion.section>
+              </section>
             )}
             <div className={grid ? "preview-grid" : "preview-file-list"}>
               {!grid && <div className="preview-file-head"><span>Name</span><span>Added</span><span>Size</span></div>}
@@ -179,7 +175,9 @@ export function WorkspacePreview() {
           </section>
         </div>
       </div>
-      <span ref={glint} className="preview-glint" aria-hidden="true" />
+      <div className="preview-glint-boundary" aria-hidden="true">
+        <span ref={glint} className="preview-glint" />
+      </div>
     </div>
   );
 }

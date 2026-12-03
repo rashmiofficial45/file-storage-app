@@ -15,6 +15,14 @@ test("renders the redesigned homepage without horizontal overflow", async ({ pag
   expect(errors).toEqual([]);
 });
 
+test("opens Clerk's sign-in dialog on demand", async ({ page }) => {
+  await page.goto("/");
+  const google = page.getByRole("button", { name: "Continue with Google" });
+  await expect(google).toHaveCount(0);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(google).toBeVisible({ timeout: 15_000 });
+});
+
 test("opens the preview and lets visitors search and switch sample views", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Try the preview" }).click();
@@ -143,4 +151,36 @@ test("moves the preview glass highlight with the cursor and honors reduced motio
   await expect.poll(() => glint.evaluate((element) => element.style.transform)).not.toBe(initial);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(glint).toBeHidden();
+});
+
+
+test("redirects the legacy public host to the canonical host before authentication", async ({ request }) => {
+  const response = await request.get("/dashboard/files?source=legacy", {
+    headers: { Host: "file-storage-app-nine.vercel.app", accept: "text/html" },
+    maxRedirects: 0,
+  });
+  expect(response.status()).toBe(308);
+  expect(response.headers().location).toBe("https://files.rashmiranjanparija.in/dashboard/files?source=legacy");
+
+  const otherHost = await request.get("/", {
+    headers: { Host: "file-storage-app-nine-x-vercel-x-app" },
+    maxRedirects: 0,
+  });
+  expect(otherHost.status()).toBe(200);
+});
+
+test("keeps the preview glow inside the viewport at narrow widths and near the pointer edge", async ({ page, isMobile }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/#workspace");
+  const width = () => page.evaluate(() => document.documentElement.scrollWidth);
+  expect(await width()).toBeLessThanOrEqual(320);
+
+  if (!isMobile) {
+    await page.setViewportSize({ width: 1440, height: 850 });
+    const preview = page.locator("#workspace");
+    const bounds = (await preview.boundingBox())!;
+    await preview.hover({ position: { x: Math.floor(bounds.width) - 3, y: 24 } });
+    await expect(preview.locator(".preview-glint")).toHaveCSS("opacity", "1");
+    expect(await width()).toBeLessThanOrEqual(1440);
+  }
 });

@@ -9,10 +9,13 @@ export default function FileCard({ file }: { file: FileEntry }) {
       <div className={`library-card-art art-${file.types}`}>
         <div className="library-folder" aria-hidden="true">
           <span className="library-folder-sheet" />
-          <span className="library-folder-sheet library-folder-preview"
-            style={file.types === "image" && !file.shouldDelete
-              ? { backgroundImage: `url("${fileHref(file)}")` }
-              : undefined} />
+          <span className="library-folder-sheet library-folder-preview">
+            {file.types === "image" && !file.shouldDelete && (
+              // The original is served through a session-protected download route.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={fileHref(file)} alt="" loading="lazy" decoding="async" />
+            )}
+          </span>
           <span className="library-folder-front">
             <FileGlyph type={file.types} />
           </span>

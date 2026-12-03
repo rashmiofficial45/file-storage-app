@@ -2,6 +2,7 @@ import { createRoot } from "react-dom/client";
 import "@fontsource-variable/manrope";
 import "@/app/globals.css";
 import "@/app/filestore.css";
+import "@/app/dashboard/dashboard.css";
 import { DashboardFrame } from "@/app/dashboard/dashboard-frame";
 import FileBrowser from "@/app/dashboard/_components/file-browser";
 import { Toaster } from "@/components/ui/toaster";

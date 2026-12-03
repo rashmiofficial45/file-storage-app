@@ -87,6 +87,7 @@ export default function UploadButton({ orgId }: { orgId: string }) {
   const { getToken } = useAuth();
   const { toast } = useToast();
   const fileInput = useRef<HTMLInputElement>(null);
+  const uploadId = useRef<string | undefined>(undefined);
   const [open, setOpen] = useState(false);
   const [file, setFile] = useState<File>();
   const [name, setName] = useState("");
@@ -95,6 +96,7 @@ export default function UploadButton({ orgId }: { orgId: string }) {
   const [dragging, setDragging] = useState(false);
 
   function select(next: File) {
+    uploadId.current = undefined;
     if (!getFormat(next.name) || !next.size || next.size > MAX_UPLOAD_BYTES) {
       setFile(undefined);
       setName("");
@@ -110,6 +112,7 @@ export default function UploadButton({ orgId }: { orgId: string }) {
   }
 
   function reset() {
+    uploadId.current = undefined;
     setFile(undefined);
     setName("");
     setError("");
@@ -124,6 +127,7 @@ export default function UploadButton({ orgId }: { orgId: string }) {
     setError("");
     try {
       const uploadName = getUploadName(file, name);
+      uploadId.current ??= crypto.randomUUID();
       const token = await getToken({ template: "convex" });
       if (!token) throw new Error("Your session expired. Sign in and try again.");
       const response = await fetch(new URL("/files/upload", convexSiteUrl()), {
@@ -133,6 +137,7 @@ export default function UploadButton({ orgId }: { orgId: string }) {
           "Content-Type": "application/octet-stream",
           "X-Workspace-Id": orgId,
           "X-File-Name": encodeURIComponent(uploadName),
+          "X-Upload-Id": uploadId.current,
         },
         body: file,
       });
@@ -193,7 +198,11 @@ export default function UploadButton({ orgId }: { orgId: string }) {
         {file && (
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="min-w-0 flex-1 break-all text-sm font-semibold">{name}</p>
-            <RenameFileDialog file={file} name={name} disabled={busy} onSave={(next) => { setName(next); setError(""); }} />
+            <RenameFileDialog file={file} name={name} disabled={busy} onSave={(next) => {
+              if (next !== name) uploadId.current = undefined;
+              setName(next);
+              setError("");
+            }} />
           </div>
         )}
         <button className="fs-button fs-primary" type="submit" form={formId} disabled={!file || busy}>

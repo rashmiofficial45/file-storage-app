@@ -32,10 +32,10 @@ async function setup() {
   const member = await addUser("user_member", workspace, "member");
   const outsider = await addUser("user_outsider", otherWorkspace, "member");
 
-  function requestUpload(name: string, body: BodyInit, orgId = workspace, client = owner) {
+  function requestUpload(name: string, body: BodyInit, orgId = workspace, client = owner, uploadId?: string) {
     return client.fetch("/files/upload", {
       method: "POST",
-      headers: { "x-workspace-id": orgId, "x-file-name": encodeURIComponent(name) },
+      headers: { "x-workspace-id": orgId, "x-file-name": encodeURIComponent(name), ...(uploadId && { "x-upload-id": uploadId }) },
       body,
     });
   }
@@ -66,6 +66,25 @@ describe("files", () => {
     expect(files[0]).toMatchObject({ size: png.size, author: "user_owner", canManage: true });
     expect(files[0]).not.toHaveProperty("url");
     expect(files[0]).not.toHaveProperty("fileId");
+  });
+
+  it("returns one file for concurrent and repeated attempts with the same upload ID", async () => {
+    const { backend, owner, member, requestUpload } = await setup();
+    const uploadId = "e40d440e-00ee-4d9d-98c4-59ec11856ecb";
+    const upload = () => requestUpload("Budget.csv", csv, workspace, owner, uploadId);
+    const responses = await Promise.all([upload(), upload()]);
+    responses.push(await upload());
+    expect(responses.map((response) => response.status)).toEqual([201, 201, 201]);
+    const [original, ...retries] = await Promise.all(responses.map((response) => response.json()));
+    expect(retries).toEqual([original, original]);
+    expect(await owner.query(api.files.getFiles, { orgId: workspace })).toHaveLength(1);
+    expect(await backend.run((ctx) => ctx.db.system.query("_storage").collect())).toHaveLength(1);
+
+    const separate = await requestUpload("Budget.csv", csv, workspace, member, uploadId);
+    expect(await separate.json()).not.toEqual(original);
+    const intentional = await requestUpload("Budget.csv", csv, workspace, owner, "cb83dac2-3815-4caa-941e-f84e146bd92f");
+    expect(await intentional.json()).not.toEqual(original);
+    expect(await owner.query(api.files.getFiles, { orgId: workspace })).toHaveLength(3);
   });
 
   it("combines a case-insensitive partial name with a type filter", async () => {
@@ -293,6 +312,9 @@ describe("first personal workspace visit", () => {
     expect(await user.query(api.files.hasWorkspaceAccess, { orgId: subject })).toBe(true);
     expect(await user.query(api.files.getFiles, { orgId: subject })).toEqual([]);
     expect(await user.query(api.files.hasWorkspaceAccess, { orgId: workspace })).toBe(false);
+    expect(await user.query(api.files.browseWorkspace, { orgId: subject })).toEqual([]);
+    expect(await user.query(api.files.browseWorkspace, { orgId: workspace })).toBeNull();
+    expect(await backend.query(api.files.browseWorkspace, { orgId: subject })).toBeNull();
 
     const response = await user.fetch("/files/upload", {
       method: "POST",
@@ -300,7 +322,7 @@ describe("first personal workspace visit", () => {
       body: csv,
     });
     expect(response.status).toBe(201);
-    expect(await user.query(api.files.getFiles, { orgId: subject })).toMatchObject([
+    expect(await user.query(api.files.browseWorkspace, { orgId: subject })).toMatchObject([
       { name: "First.csv", author: "New member", canManage: true },
     ]);
   });

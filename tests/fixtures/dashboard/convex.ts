@@ -43,7 +43,10 @@ export function useQuery(
 ) {
   const snapshot = useSyncExternalStore(subscribe, () => files);
   if (args === "skip") return undefined;
-  if (getFunctionName(ref) === "files:hasWorkspaceAccess") return true;
+  if (getFunctionName(ref) !== "files:browseWorkspace") throw new Error("Unexpected dashboard query");
+  const params = new URLSearchParams(window.location.search);
+  if (params.has("access-denied")) return null;
+  if (params.has("empty")) return [];
   return snapshot.filter((file) =>
     file.shouldDelete === Boolean(args.deletedOnly) &&
     (!args.favourites || file.isFavourited) &&

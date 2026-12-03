@@ -60,7 +60,7 @@ http.route({
 const uploadHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Authorization, Content-Type, X-File-Name, X-Workspace-Id",
+  "Access-Control-Allow-Headers": "Authorization, Content-Type, X-File-Name, X-Workspace-Id, X-Upload-Id",
   "Access-Control-Max-Age": "600",
 };
 
@@ -94,6 +94,10 @@ http.route({
     if (!format || name.length > MAX_FILE_NAME_LENGTH || name.startsWith(".")) {
       return uploadError("Choose a PDF, CSV, PNG, or JPEG file with a valid name.", 400);
     }
+    const uploadId = request.headers.get("x-upload-id")?.toLowerCase();
+    if (uploadId !== undefined && !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(uploadId)) {
+      return uploadError("The upload identifier is invalid. Choose the file again.", 400);
+    }
     const length = Number(request.headers.get("content-length"));
     if (length > MAX_UPLOAD_BYTES) return uploadError("Files can be up to 10 MB.", 413);
 
@@ -106,7 +110,7 @@ http.route({
     const fileId = await ctx.storage.store(new Blob([buffer], { type: format.mime }));
     try {
       const id = await ctx.runMutation(internal.files.createFile, {
-        name, orgId, fileId, types: format.type,
+        name, orgId, fileId, uploadId, types: format.type,
         mime: format.mime, size: buffer.byteLength, extension: name.split(".").at(-1)!.toLowerCase(),
       });
       return Response.json({ id }, { status: 201, headers: uploadHeaders });

@@ -57,6 +57,13 @@ test("aligns independent filters and keeps the page within the viewport", async 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
+test("keeps upload and files hidden when workspace access is denied", async ({ page }) => {
+  await page.goto("/dashboard/files?access-denied");
+  await expect(page.getByRole("heading", { name: "Workspace unavailable" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Project brief.pdf" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Upload file" })).toHaveCount(0);
+});
+
 test("shows a steady workspace loader and stops it for reduced motion", async ({ page }) => {
   await page.goto("/dashboard/files?auth-pending");
   const status = page.getByRole("status").filter({ hasText: "Loading workspace…" });
@@ -66,6 +73,22 @@ test("shows a steady workspace loader and stops it for reduced motion", async ({
   await expect(spinner).toHaveCSS("animation-timing-function", "linear");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(spinner).toHaveCSS("animation-name", "none");
+});
+
+test("keeps the mobile dashboard content in place when loading finishes", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/dashboard/files?auth-pending");
+  await page.evaluate(() => document.fonts.ready);
+  const loader = await page.locator(".workspace-loading").boundingBox();
+  expect(loader).not.toBeNull();
+
+  await page.goto("/dashboard/files?empty");
+  await page.evaluate(() => document.fonts.ready);
+  const ready = page.getByRole("heading", { name: "Your workspace is ready" });
+  await expect(ready).toBeVisible();
+  const panel = await page.locator(".file-empty").boundingBox();
+  expect(panel?.y).toBeCloseTo(loader!.y, 0);
+  expect(panel?.height).toBeCloseTo(loader!.height, 0);
 });
 
 test("exposes owner-only actions and completes the Trash and restore flow", async ({ page, isMobile }) => {
@@ -101,10 +124,15 @@ test("shows upload validation and recovers from a failed upload", async ({ page 
 
   await picker.setInputFiles({ name: "Inventory.csv", mimeType: "text/csv", buffer: Buffer.from("item,qty\nPencil,2") });
   let attempts = 0;
+  let firstUploadId: string | undefined;
   await page.route("**/files/upload", async (route) => {
     expect(route.request().method()).toBe("POST");
     expect(route.request().headers()["x-workspace-id"]).toBe("org_fixture");
     expect(route.request().postData()).toBe("item,qty\nPencil,2");
+    const uploadId = route.request().headers()["x-upload-id"];
+    expect(uploadId).toMatch(/^[0-9a-f-]{36}$/i);
+    if (attempts === 0) firstUploadId = uploadId;
+    else expect(uploadId).toBe(firstUploadId);
     attempts++;
     await route.fulfill(attempts === 1
       ? { status: 500, json: { message: "Unable to save the file. Try again." } }
@@ -259,7 +287,9 @@ test("remembers explicit light and dark choices and themes each file format", as
     expect(await tile.locator(".library-folder").evaluate((folder) =>
       getComputedStyle(folder, "::before").backgroundColor)).toBe(darkColor);
     if (format === "Image") {
-      await expect(tile.locator(".library-folder-preview")).toHaveCSS("background-image", /\/api\/files\/moodboard/);
+      const thumbnail = tile.locator(".library-folder-preview img");
+      await expect(thumbnail).toHaveAttribute("src", /\/api\/files\/moodboard/);
+      await expect(thumbnail).toHaveAttribute("loading", "lazy");
     }
   }
 

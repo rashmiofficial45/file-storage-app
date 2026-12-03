@@ -14,6 +14,7 @@ export default defineSchema({
     orgId: v.string(),
     fileId: v.id("_storage"),
     userId: v.id("users"),
+    uploadId: v.optional(v.string()),
     shouldDelete: v.optional(v.boolean()),
     deletedAt: v.optional(v.number()),
     size: v.optional(v.number()),
@@ -22,6 +23,7 @@ export default defineSchema({
     privateStorage: v.optional(v.boolean()),
   })
     .index("by_org", ["orgId"])
+    .index("by_user_workspace_upload", ["userId", "orgId", "uploadId"])
     .index("by_shouldDelete_deletedAt", ["shouldDelete", "deletedAt"])
     .index("by_storage", ["fileId"])
     .index("by_privateStorage", ["privateStorage"]),

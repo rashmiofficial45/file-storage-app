@@ -1,5 +1,5 @@
 import { paginationOptsValidator } from "convex/server";
-import { ConvexError, v } from "convex/values";
+import { ConvexError, v, type ObjectType } from "convex/values";
 import {
   internalAction,
   internalMutation,
@@ -56,6 +56,7 @@ export const createFile = internalMutation({
     size: v.number(),
     mime: v.string(),
     extension: v.string(),
+    uploadId: v.optional(v.string()),
   },
   async handler(ctx, args) {
     const access = await workspaceAccess(ctx, args.orgId);
@@ -68,6 +69,17 @@ export const createFile = internalMutation({
       image: access.identity.pictureUrl,
       orgIds: [],
     });
+    if (args.uploadId) {
+      const existing = await ctx.db.query("files")
+        .withIndex("by_user_workspace_upload", (q) =>
+          q.eq("userId", userId).eq("orgId", args.orgId).eq("uploadId", args.uploadId))
+        .unique();
+      if (existing) {
+        // Storage is written before the mutation, so a concurrent retry has its own blob.
+        if (existing.fileId !== args.fileId) await ctx.storage.delete(args.fileId);
+        return existing._id;
+      }
+    }
     return ctx.db.insert("files", { ...args, userId, privateStorage: true });
   },
 });
@@ -102,52 +114,72 @@ export const getFileForDownload = internalQuery({
   },
 });
 
-export const getFiles = query({
-  args: {
-    orgId: v.string(),
-    query: v.optional(v.string()),
-    favourites: v.optional(v.boolean()),
-    deletedOnly: v.optional(v.boolean()),
-    type: v.optional(fileTypes),
-  },
-  async handler(ctx, args) {
-    const access = await workspaceAccess(ctx, args.orgId);
-    if (!access?.user) return [];
-    const { _id: userId } = access.user;
+const fileListArgs = {
+  orgId: v.string(),
+  query: v.optional(v.string()),
+  favourites: v.optional(v.boolean()),
+  deletedOnly: v.optional(v.boolean()),
+  type: v.optional(fileTypes),
+};
 
-    const files = await ctx.db.query("files")
+async function listFiles(
+  ctx: QueryCtx,
+  args: ObjectType<typeof fileListArgs>,
+  access: NonNullable<Awaited<ReturnType<typeof workspaceAccess>>>,
+) {
+  if (!access.user) return [];
+  const { _id: userId } = access.user;
+
+  const [files, favorites] = await Promise.all([
+    ctx.db.query("files")
       .withIndex("by_org", (q) => q.eq("orgId", args.orgId))
       .order("desc")
-      .collect();
-    const favorites = await ctx.db.query("favourites")
+      .collect(),
+    ctx.db.query("favourites")
       .withIndex("by_userId_orgId_fileId", (q) =>
         q.eq("userId", userId).eq("orgId", args.orgId))
-      .collect();
-    const starred = new Set(favorites.map(({ fileId }) => fileId));
-    const search = args.query?.trim().toLowerCase();
-    const matches = files.filter((file) =>
-      Boolean(file.shouldDelete) === Boolean(args.deletedOnly) &&
-      (!search || file.name.toLowerCase().includes(search)) &&
-      (!args.type || file.types === args.type) &&
-      (!args.favourites || starred.has(file._id))
-    );
-    const authorIds = Array.from(new Set(matches.map((file) => file.userId)));
-    const authors = new Map(await Promise.all(authorIds.map(async (id) =>
-      [id, (await ctx.db.get(id))?.name || "Unknown user"] as const
-    )));
+      .collect(),
+  ]);
+  const starred = new Set(favorites.map(({ fileId }) => fileId));
+  const search = args.query?.trim().toLowerCase();
+  const matches = files.filter((file) =>
+    Boolean(file.shouldDelete) === Boolean(args.deletedOnly) &&
+    (!search || file.name.toLowerCase().includes(search)) &&
+    (!args.type || file.types === args.type) &&
+    (!args.favourites || starred.has(file._id))
+  );
+  const authorIds = new Set(matches.map((file) => file.userId));
+  const authors = new Map(await Promise.all(Array.from(authorIds, async (id) =>
+    [id, (id === userId ? access.user : await ctx.db.get(id))?.name || "Unknown user"] as const
+  )));
 
-    return matches.map((file) => ({
-      _id: file._id,
-      _creationTime: file._creationTime,
-      name: file.name,
-      types: file.types,
-      size: file.size,
-      author: authors.get(file.userId) ?? "Unknown user",
-      isFavourited: starred.has(file._id),
-      shouldDelete: Boolean(file.shouldDelete),
-      deletedAt: file.deletedAt,
-      canManage: access.admin || userId === file.userId,
-    }));
+  return matches.map((file) => ({
+    _id: file._id,
+    _creationTime: file._creationTime,
+    name: file.name,
+    types: file.types,
+    size: file.size,
+    author: authors.get(file.userId) ?? "Unknown user",
+    isFavourited: starred.has(file._id),
+    shouldDelete: Boolean(file.shouldDelete),
+    deletedAt: file.deletedAt,
+    canManage: access.admin || userId === file.userId,
+  }));
+}
+
+export const getFiles = query({
+  args: fileListArgs,
+  async handler(ctx, args) {
+    const access = await workspaceAccess(ctx, args.orgId);
+    return access ? listFiles(ctx, args, access) : [];
+  },
+});
+
+export const browseWorkspace = query({
+  args: fileListArgs,
+  async handler(ctx, args) {
+    const access = await workspaceAccess(ctx, args.orgId);
+    return access ? listFiles(ctx, args, access) : null;
   },
 });
 

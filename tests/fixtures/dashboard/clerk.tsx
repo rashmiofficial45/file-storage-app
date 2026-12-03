@@ -1,13 +1,10 @@
-export function useOrganization() {
-  return { organization: { id: "org_fixture", name: "Studio North" } };
-}
-
-export function useUser() {
-  return { user: { id: "user_fixture" } };
-}
-
 export function useAuth() {
-  return { getToken: async () => "isolated-browser-test-token" };
+  return {
+    isLoaded: true,
+    orgId: "org_fixture",
+    userId: "user_fixture",
+    getToken: async () => "isolated-browser-test-token",
+  };
 }
 
 export function OrganizationSwitcher() {

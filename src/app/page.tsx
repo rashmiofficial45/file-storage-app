@@ -1,4 +1,4 @@
-import { auth } from "@clerk/nextjs/server";
+import "./home.css";
 import { ArrowDown, ArrowRight, FolderSearch, History, UsersRound } from "lucide-react";
 import Link from "next/link";
 import Header, { OpenWorkspace } from "@/components/global/header";
@@ -19,20 +19,18 @@ const formats = [
   { type: "image", name: "PNG and JPEG", description: "Screenshots, photographs, and visual references." },
 ] satisfies { type: FileKind; name: string; description: string }[];
 
-export default async function Home() {
-  const { userId } = await auth();
-
+export default function Home() {
   return (
     <>
       <Header />
       <main id="main-content">
         <section className="home-hero">
-          <div className="hero-copy" data-enter>
+          <div className="hero-copy">
             <h1>Your files,<br /> in order.</h1>
             <div className="hero-intro">
               <p>A focused workspace for the PDFs, spreadsheets, and images you use every day.</p>
               <div className="hero-actions">
-                <OpenWorkspace signedIn={Boolean(userId)}>
+                <OpenWorkspace>
                   Open your workspace <ArrowRight aria-hidden="true" size={18} />
                 </OpenWorkspace>
                 <a className="fs-button fs-secondary" href="#workspace">
@@ -80,7 +78,7 @@ export default async function Home() {
           <Link href="#workspace">Workspace preview</Link>
           <Link href="#workflow">Workflow</Link>
         </nav>
-        <OpenWorkspace signedIn={Boolean(userId)} className="fs-button fs-plain">
+        <OpenWorkspace className="fs-button fs-plain">
           Open workspace <ArrowRight aria-hidden="true" size={16} />
         </OpenWorkspace>
       </footer>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { OrganizationSwitcher, UserButton, useOrganization, useUser } from "@clerk/nextjs";
+import { OrganizationSwitcher, UserButton, useAuth } from "@clerk/nextjs";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { AppearanceToggle } from "@/components/global/appearance-toggle";
@@ -36,9 +36,8 @@ function expandedOnServer() {
 export function DashboardFrame({ children }: { children: React.ReactNode }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const pathname = usePathname();
-  const { user } = useUser();
-  const { organization } = useOrganization();
-  const searchScope = `${organization?.id ?? user?.id ?? ""}:${pathname}`;
+  const { orgId, userId } = useAuth();
+  const searchScope = `${orgId ?? userId ?? ""}:${pathname}`;
   useEffect(() => {
     const narrowScreen = window.matchMedia("(max-width: 720px)");
     const closeDrawerOnDesktop = (event: MediaQueryListEvent) => {
@@ -86,27 +85,31 @@ export function DashboardFrame({ children }: { children: React.ReactNode }) {
                 <WorkspaceSearchTrigger />
               </div>
               <div className="account-controls">
-                <OrganizationSwitcher
-                  appearance={{ elements: {
-                    rootBox: "workspace-switcher",
-                    organizationSwitcherTrigger: "workspace-trigger",
-                    organizationPreviewTextContainer: "account-name",
-                    organizationPreviewMainIdentifier: "account-identifier",
-                    organizationSwitcherPopoverCard: "account-popover",
-                    organizationSwitcherPopoverMain: "account-popover-main",
-                    organizationSwitcherPreviewButton: "account-menu-row",
-                    organizationSwitcherPopoverActionButton: "account-menu-row",
-                    organizationSwitcherPopoverActionButtonIconBox: "account-menu-icon",
-                  } }}
-                />
+                <div className="workspace-switcher-slot">
+                  <OrganizationSwitcher
+                    appearance={{ elements: {
+                      rootBox: "workspace-switcher",
+                      organizationSwitcherTrigger: "workspace-trigger",
+                      organizationPreviewTextContainer: "account-name",
+                      organizationPreviewMainIdentifier: "account-identifier",
+                      organizationSwitcherPopoverCard: "account-popover",
+                      organizationSwitcherPopoverMain: "account-popover-main",
+                      organizationSwitcherPreviewButton: "account-menu-row",
+                      organizationSwitcherPopoverActionButton: "account-menu-row",
+                      organizationSwitcherPopoverActionButtonIconBox: "account-menu-icon",
+                    } }}
+                  />
+                </div>
                 <AppearanceToggle />
-                <UserButton appearance={{ elements: {
-                  userButtonTrigger: "account-avatar-trigger",
-                  userButtonPopoverCard: "account-popover",
-                  userButtonPopoverMain: "account-popover-main",
-                  userButtonPopoverActionButton: "account-menu-row",
-                  userButtonPopoverActionButtonIconBox: "account-menu-icon",
-                } }} />
+                <div className="account-avatar-slot">
+                  <UserButton appearance={{ elements: {
+                      userButtonTrigger: "account-avatar-trigger",
+                      userButtonPopoverCard: "account-popover",
+                      userButtonPopoverMain: "account-popover-main",
+                      userButtonPopoverActionButton: "account-menu-row",
+                      userButtonPopoverActionButtonIconBox: "account-menu-icon",
+                  } }} />
+                </div>
               </div>
             </div>
           </header>

@@ -1,16 +1,17 @@
-import { SignInButton, SignUpButton } from "@clerk/nextjs";
-import { auth } from "@clerk/nextjs/server";
+"use client";
+
+import { SignInButton, SignUpButton, useAuth } from "@clerk/nextjs";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { Brand } from "./brand";
 import { AppearanceToggle } from "./appearance-toggle";
 
-export function OpenWorkspace({ signedIn, className = "fs-button fs-primary", children }: {
-  signedIn: boolean;
+export function OpenWorkspace({ className = "fs-button fs-primary", children }: {
   className?: string;
   children: React.ReactNode;
 }) {
-  if (signedIn) {
+  const { userId } = useAuth();
+  if (userId) {
     return <Link className={className} href="/dashboard/files">{children}</Link>;
   }
   return (
@@ -20,9 +21,8 @@ export function OpenWorkspace({ signedIn, className = "fs-button fs-primary", ch
   );
 }
 
-export default async function Header() {
-  const { userId } = await auth();
-
+export default function Header() {
+  const { userId } = useAuth();
   return (
     <header className="site-header fs-glass">
       <div className="site-nav">
@@ -38,7 +38,7 @@ export default async function Header() {
               <button type="button" className="fs-button fs-plain">Sign in</button>
             </SignInButton>
           )}
-          <OpenWorkspace signedIn={Boolean(userId)} className="fs-button fs-dark">
+          <OpenWorkspace className="fs-button fs-dark">
             Open workspace <ArrowUpRight aria-hidden="true" size={15} />
           </OpenWorkspace>
         </div>
