@@ -1,11 +1,7 @@
 import FileBrowser from "../_components/file-browser";
-export const runtime = 'edge';
-const Files = () => {
-  return (
-    <>
-      <FileBrowser title="Files" />
-    </>
-  );
-};
 
-export default Files;
+export const metadata = { title: "All files" };
+
+export default function FilesPage() {
+  return <FileBrowser view="files" />;
+}

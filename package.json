@@ -6,12 +6,13 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "eslint src convex tests playwright.config.ts",
+    "test": "vitest run tests/convex",
+    "test:browser": "playwright test"
   },
   "dependencies": {
-    "@clerk/clerk-sdk-node": "^5.0.25",
-    "@clerk/nextjs": "^5.2.14",
-    "@hookform/resolvers": "^3.9.0",
+    "@clerk/nextjs": "7.10.13",
+    "@fontsource-variable/manrope": "5.3.0",
     "@radix-ui/react-alert-dialog": "^1.1.1",
     "@radix-ui/react-avatar": "^1.1.0",
     "@radix-ui/react-dialog": "^1.1.1",
@@ -22,31 +23,41 @@
     "@radix-ui/react-slot": "^1.2.3",
     "@radix-ui/react-tabs": "^1.1.0",
     "@radix-ui/react-toast": "^1.2.1",
-    "@tanstack/react-table": "^8.20.5",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.1",
-    "convex": "^1.13.2",
-    "date-fns": "^3.6.0",
+    "convex": "1.51.1",
     "lucide-react": "^0.424.0",
-    "next": "14.2.5",
-    "react": "^18",
-    "react-dom": "^18",
+    "next": "16.5.0",
+    "react": "19.2.9",
+    "react-dom": "19.2.9",
     "react-hook-form": "^7.52.2",
-    "svix": "^1.28.0",
-    "tailwind-merge": "^2.4.0",
-    "tailwindcss-animate": "^1.0.7",
-    "zod": "^3.23.8"
+    "svix": "2.11.2",
+    "tailwind-merge": "^2.4.0"
   },
   "devDependencies": {
-    "@cloudflare/next-on-pages": "^1.13.2",
+    "@playwright/test": "1.65.1",
     "@types/node": "^20.17.32",
-    "@types/react": "^18",
-    "@types/react-dom": "^18",
-    "daisyui": "^5.0.50",
-    "eslint": "^8",
-    "eslint-config-next": "14.2.5",
-    "postcss": "^8",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "convex-test": "0.0.39",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.0",
+    "postcss": "8.5.34",
     "tailwindcss": "^3.4.1",
-    "typescript": "^5"
+    "tailwindcss-animate": "1.0.7",
+    "typescript": "^5",
+    "vite": "6.4.6",
+    "vitest": "4.1.12"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "overrides": {
+    "standardwebhooks": {
+      "@stablelib/ed25519": "2.1.1"
+    },
+    "convex": {
+      "ws": "8.23.1"
+    }
   }
 }

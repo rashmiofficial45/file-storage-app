@@ -1,146 +1,96 @@
-import React, { useState } from "react";
+"use client";
+
+import { useState } from "react";
+import { Download, Ellipsis, RotateCcw, Star, Trash2 } from "lucide-react";
+import { useMutation } from "convex/react";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
+  AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-
-import {
-  Download,
-  EllipsisVertical,
-  RotateCcw,
-  StarIcon,
-  StarOff,
-  Trash2,
-} from "lucide-react";
-import { Doc } from "../../../../convex/_generated/dataModel";
-import { useMutation, useQuery } from "convex/react";
-import { api } from "../../../../convex/_generated/api";
 import { useToast } from "@/components/ui/use-toast";
-import { Protect } from "@clerk/nextjs";
-type Props = {
-  file: Doc<"files"> & { url: string | null; isFavourited: boolean };
-};
-const FileCardAction = ({ file }: Props) => {
+import { api } from "../../../../convex/_generated/api";
+import { TRASH_RETENTION_DAYS } from "../../../../convex/filePolicy";
+import { fileHref, type FileEntry } from "./file-entry";
+
+export default function FileCardAction({ file }: { file: FileEntry }) {
   const { toast } = useToast();
-  const [isConfirmOpen, setIsConfirmOpen] = useState<boolean>(false);
-  const [isDropdownOpen, setIsDropdownOpen] = useState<boolean>(false);
-  const deleteFile = useMutation(api.files.deleteFile);
-  const restoreFile = useMutation(api.files.restoreFile);
-  const toggleFavourite = useMutation(api.files.toggleFavourites);
-  const me = useQuery(api.users.getMe)
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const moveToTrash = useMutation(api.files.deleteFile);
+  const restore = useMutation(api.files.restoreFile);
+  const favorite = useMutation(api.files.toggleFavourites);
+
+  async function run(action: () => Promise<unknown>, message: string) {
+    setBusy(true);
+    try {
+      await action();
+      setConfirm(false);
+      toast({ title: message });
+    } catch {
+      toast({ title: "Couldn’t update the file", description: "Check your access and try again.", variant: "destructive" });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (file.shouldDelete) {
+    return file.canManage ? (
+      <button className="fs-button fs-secondary restore-button" type="button" disabled={busy}
+        aria-label={`Restore ${file.name}`}
+        onClick={() => void run(() => restore({ fileId: file._id }), "File restored")}>
+        <RotateCcw size={16} aria-hidden="true" /> <span>Restore</span>
+      </button>
+    ) : null;
+  }
+
   return (
     <>
-      <AlertDialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
-        <AlertDialogContent>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button className="fs-icon-button file-menu-trigger" type="button" aria-label={`Actions for ${file.name}`}>
+            <Ellipsis size={20} aria-hidden="true" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="file-menu">
+          <DropdownMenuItem asChild>
+            <a href={fileHref(file, true)} download><Download size={16} /> Download</a>
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled={busy} onSelect={() => {
+            void run(() => favorite({ fileId: file._id }), file.isFavourited ? "Removed from Favorites" : "Added to Favorites");
+          }}>
+            <Star size={16} /> {file.isFavourited ? "Remove from Favorites" : "Add to Favorites"}
+          </DropdownMenuItem>
+          {file.canManage && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem className="danger-text" onSelect={() => setConfirm(true)}>
+                <Trash2 size={16} /> Move to Trash
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      <AlertDialog open={confirm} onOpenChange={(open) => { if (!busy) setConfirm(open); }}>
+        <AlertDialogContent className="fs-dialog">
           <AlertDialogHeader>
-            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+            <AlertDialogTitle>Move this file to Trash?</AlertDialogTitle>
             <AlertDialogDescription>
-              This action will delete your file. You can visit this file in
-              Trash.
+              {file.name} can be restored for {TRASH_RETENTION_DAYS} days. It will be removed permanently after that.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={async () => {
-                await deleteFile({ fileId: file._id });
-                toast({
-                  variant: "default",
-                  title: "File Deleted",
-                  description: "Your file has been moved to trash.",
-                });
-              }}
-            >
-              Continue
-            </AlertDialogAction>
+            <AlertDialogCancel className="fs-button fs-secondary" disabled={busy}>Cancel</AlertDialogCancel>
+            <button className="fs-button fs-danger" type="button" disabled={busy}
+              onClick={() => void run(() => moveToTrash({ fileId: file._id }), "Moved to Trash")}>
+              {busy ? "Moving…" : "Move to Trash"}
+            </button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-      <DropdownMenu open={isDropdownOpen} onOpenChange={setIsDropdownOpen}>
-        <DropdownMenuTrigger>
-          <EllipsisVertical />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent>
-          <DropdownMenuLabel
-            onClick={() => {
-              if (!file.url) return;
-              window.open(file.url, "_blank");
-            }}
-            className=" cursor-pointer flex gap-2 text-slate-600 items-center"
-          >
-            <Download />
-            Download
-          </DropdownMenuLabel>
-          <DropdownMenuSeparator />
-          <DropdownMenuLabel
-            onClick={() => {
-              toggleFavourite({ fileId: file._id });
-              setIsDropdownOpen(false);
-            }}
-            className=" cursor-pointer flex gap-2 text-slate-600 items-center"
-          >
-            {file.isFavourited ? (
-              <>
-                <StarOff /> Unfavorite
-              </>
-            ) : (
-              <>
-                <StarIcon /> Favorite
-              </>
-            )}
-          </DropdownMenuLabel>
-          <DropdownMenuSeparator />
-          <Protect condition={
-            (check) => {
-              return check({
-                role: "org:admin"
-              }) || file.userId === me?._id
-            }
-          } fallback={
-            <></>
-          }>
-            <DropdownMenuLabel
-              onClick={() => {
-                if (file.shouldDelete) {
-                  restoreFile({ fileId: file._id })
-                }
-                else {
-                  setIsConfirmOpen(true);
-                }
-              }}
-              className="cursor-pointer flex-col items-center"
-            >
-              {file.shouldDelete ? (
-                <div className="flex gap-2 text-lime-500 items-center">
-                  <RotateCcw />
-                  Restore
-                </div>
-              ) : (
-                <div className="flex gap-2 items-center text-red-600">
-                  <Trash2 />
-                  Delete
-                </div>
-              )}
-            </DropdownMenuLabel>
-          </Protect>
-        </DropdownMenuContent>
-      </DropdownMenu>
     </>
   );
-};
-
-export default FileCardAction;
+}

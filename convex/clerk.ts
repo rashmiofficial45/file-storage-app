@@ -1,38 +1,40 @@
-// clerk.ts
 "use node";
 
-import type { WebhookEvent } from "@clerk/clerk-sdk-node";
 import { v } from "convex/values";
 import { Webhook } from "svix";
-
 import { internalAction } from "./_generated/server";
 
-/*
-  Pull the webhook secret from environment.
-  Clerk provides this so you can verify requests genuinely came from them.
-*/
-const webhookSecret = process.env.CLERK_WEBHOOK_SECRET || "";
+type ClerkEvent = {
+  timestamp?: number;
+} & (
+  | {
+      type: "user.created" | "user.updated";
+      data: { id: string; first_name: string | null; last_name: string | null; image_url: string };
+    }
+  | {
+      type: "organizationMembership.created" | "organizationMembership.updated" | "organizationMembership.deleted";
+      data: { public_user_data: { user_id: string }; organization: { id: string }; role: string };
+    }
+  | { type: "user.deleted"; data: { id: string } }
+  | { type: "ignored"; data: unknown }
+);
 
 export const fulfill = internalAction({
-  /*
-    Define `args` shape: we expect raw headers and raw payload string.
-  */
-  args: { headers: v.any(), payload: v.string() },
-  handler: async (ctx, args) => {
-    /*
-      Instantiate Svix webhook verifier with our secret.
-    */
-    const wh = new Webhook(webhookSecret);
-
-    /*
-      `verify` checks HMAC signature against our secret.
-      If valid, returns the parsed payload as `WebhookEvent`.
-    */
-    const payload = wh.verify(args.payload, args.headers) as WebhookEvent;
-
-    /*
-      Return the validated Clerk event to whoever called this action.
-    */
-    return payload;
+  args: {
+    payload: v.string(),
+    headers: v.object({
+      id: v.string(),
+      timestamp: v.string(),
+      signature: v.string(),
+    }),
+  },
+  async handler(_ctx, args) {
+    const verifier = new Webhook(process.env.CLERK_WEBHOOK_SECRET ?? "");
+    verifier.verify(args.payload, {
+      "svix-id": args.headers.id,
+      "svix-timestamp": args.headers.timestamp,
+      "svix-signature": args.headers.signature,
+    });
+    return JSON.parse(args.payload) as ClerkEvent;
   },
 });

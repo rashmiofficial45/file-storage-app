@@ -1,8 +1,7 @@
-export default {
-    providers: [
-      {
-        domain: "https://evident-ram-87.clerk.accounts.dev",
-        applicationID: "convex",
-      },
-    ]
-  };
+const hostname = process.env.CLERK_HOSTNAME;
+
+const authConfig = {
+  providers: hostname ? [{ domain: `https://${hostname}`, applicationID: "convex" }] : [],
+};
+
+export default authConfig;
