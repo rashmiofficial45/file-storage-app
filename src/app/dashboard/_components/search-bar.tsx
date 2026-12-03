@@ -97,8 +97,9 @@ export function SearchBar() {
         maxLength={200} value={query} onChange={(event) => setQuery(event.target.value)} />
       {query && <button type="button" className="clear-search" onClick={() => { setQuery(""); input.current?.focus(); }}
         aria-label="Clear search"><X size={16} aria-hidden="true" /></button>}
-      <button type="button" className="close-search" onClick={close} aria-label="Close search (Esc)">
-        <kbd aria-hidden="true">Esc</kbd>
+      <button type="button" className="close-search" onClick={close} aria-label="Close search"
+        aria-keyshortcuts="Escape" title="Close search (Esc)">
+        Close
       </button>
     </div>
   );

@@ -34,7 +34,9 @@ test("uses keyboard search, type filters and grid layout in the workspace", asyn
   await page.getByRole("combobox", { name: "Filter by file type" }).focus();
   await page.keyboard.press("Meta+f");
   await expect(search).toBeFocused();
-  await page.getByRole("button", { name: "Close search (Esc)", exact: true }).click();
+  const closeSearch = page.getByRole("button", { name: "Close search", exact: true });
+  await expect(closeSearch).toHaveText("Close");
+  await closeSearch.click();
   await page.getByRole("combobox", { name: "Filter by file type" }).selectOption("pdf");
   await page.getByRole("button", { name: "Grid view" }).click();
   await expect(page.getByRole("article")).toHaveCount(2);

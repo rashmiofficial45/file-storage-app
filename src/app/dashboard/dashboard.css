@@ -41,15 +41,6 @@
   font-size: 13px;
   font-weight: 680;
 }
-.workspace-search kbd {
-  flex: none;
-  font: 680 11px var(--ui-font);
-  padding: 2px 5px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--surface);
-  white-space: nowrap;
-}
 .account-controls { justify-content: flex-end; }
 .workspace-switcher-slot { width: 150px; }
 .account-avatar-slot { width: var(--control-height); height: var(--control-height); flex: none; }
@@ -171,6 +162,7 @@
 .workspace-search input { min-height: var(--control-height); font-size: 16px; }
 .workspace-search input::-webkit-search-cancel-button { appearance: none; }
 .clear-search, .close-search { min-width: var(--control-height); min-height: var(--control-height); display: grid; place-items: center; flex: none; border-radius: 999px; }
+.close-search { font-size: 12px; font-weight: 680; padding-inline: 6px; }
 .clear-search:hover, .close-search:hover { background: var(--panel-hover); }
 .filter-group { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
 .filter-select { position: relative; display: inline-flex; align-items: center; min-width: 0; min-height: var(--control-height); }
