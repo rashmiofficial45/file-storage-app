@@ -13,7 +13,7 @@ test("uses keyboard search, type filters and grid layout in the workspace", asyn
   await expect(page.getByRole("link", { name: "Project brief.pdf" })).toBeVisible();
 
   const search = page.getByRole("searchbox", { name: "Search files" });
-  const searchTrigger = page.getByRole("button", { name: "Open file search" });
+  const searchTrigger = page.getByRole("button", { name: "Search files" });
   await expect(search).toHaveCount(0);
   await expect(searchTrigger).toBeVisible();
   await page.keyboard.press("Control+f");
@@ -34,7 +34,7 @@ test("uses keyboard search, type filters and grid layout in the workspace", asyn
   await page.getByRole("combobox", { name: "Filter by file type" }).focus();
   await page.keyboard.press("Meta+f");
   await expect(search).toBeFocused();
-  await page.getByRole("button", { name: "Close search", exact: true }).click();
+  await page.getByRole("button", { name: "Close search (Esc)", exact: true }).click();
   await page.getByRole("combobox", { name: "Filter by file type" }).selectOption("pdf");
   await page.getByRole("button", { name: "Grid view" }).click();
   await expect(page.getByRole("article")).toHaveCount(2);
@@ -193,7 +193,7 @@ test("aligns the workspace and gives the sidebar the full viewport height", asyn
   await expect(toggle).toBeVisible();
   const button = (await toggle.boundingBox())!;
   expect((await heading.boundingBox())!.x).toBeCloseTo(button.x, 0);
-  await expect(page.locator("header").getByRole("button", { name: "Open file search" })).toBeVisible();
+  await expect(page.locator("header").getByRole("button", { name: "Search files" })).toBeVisible();
   const viewportHeight = await page.evaluate(() => window.innerHeight);
   const sidebar = page.locator("#dashboard-sidebar");
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { FolderClosed, LayoutGrid, List, PanelLeftClose, PanelLeftOpen, RotateCcw, Search, Star, Trash2, X } from "lucide-react";
 import { FileGlyph, fileTypeLabel, type FileKind } from "@/components/global/file-glyph";
 
@@ -40,6 +40,10 @@ export function WorkspacePreview() {
   const [notice, setNotice] = useState("");
   const glint = useRef<HTMLSpanElement>(null);
   const frame = useRef(0);
+  // The server-rendered input can receive text before the preview hydrates.
+  const restoreSearch = useCallback((input: HTMLInputElement | null) => {
+    if (input?.value) setSearch(input.value);
+  }, []);
 
   useEffect(() => () => window.cancelAnimationFrame(frame.current), []);
 
@@ -104,8 +108,8 @@ export function WorkspacePreview() {
               <h2>{views.find(({ key }) => key === view)?.label}</h2>
               <label className="fs-search preview-search fs-glass">
                 <Search size={15} aria-hidden="true" />
-                <input aria-label="Search sample files" placeholder="Search files" value={search} onChange={(event) => {
-                  setSearch(event.target.value);
+                <input ref={restoreSearch} aria-label="Search sample files" placeholder="Search files" onInput={(event) => {
+                  setSearch(event.currentTarget.value);
                   setSelectedName(undefined);
                 }} />
               </label>
@@ -156,7 +160,7 @@ export function WorkspacePreview() {
             <div className={grid ? "preview-grid" : "preview-file-list"}>
               {!grid && <div className="preview-file-head"><span>Name</span><span>Added</span><span>Size</span></div>}
               {showing.map((file) => (
-                <button type="button" className="preview-file" key={file.name} aria-label={`Inspect ${file.name}`}
+                <button type="button" className="preview-file" key={file.name}
                   aria-pressed={selectedName === file.name} onClick={() => {
                     setNotice("");
                     setSelectedName((name) => name === file.name ? undefined : file.name);

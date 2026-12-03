@@ -67,12 +67,12 @@ export function WorkspaceSearchTrigger() {
   const { open, show, close } = useWorkspaceSearch();
   return (
     <button type="button" id={triggerId} className="fs-glass search-trigger"
-      aria-label={open ? "Hide file search" : "Open file search"} aria-expanded={open}
+      aria-label="Search files" aria-expanded={open}
       aria-controls={open ? "workspace-search-panel" : undefined}
       aria-keyshortcuts="Meta+F Control+F" title="Search files (⌘F or Ctrl+F)"
       onClick={open ? close : show}>
       <Search size={17} aria-hidden="true" />
-      <kbd aria-hidden="true">⌘ F</kbd>
+      <span>Search</span>
     </button>
   );
 }
@@ -93,11 +93,11 @@ export function SearchBar() {
         }
       }}>
       <Search size={19} aria-hidden="true" />
-      <input id={searchId} ref={input} type="search" aria-label="Search files" placeholder="Search file names"
+      <input id={searchId} ref={input} type="search" aria-label="Search files" placeholder="Search files"
         maxLength={200} value={query} onChange={(event) => setQuery(event.target.value)} />
       {query && <button type="button" className="clear-search" onClick={() => { setQuery(""); input.current?.focus(); }}
         aria-label="Clear search"><X size={16} aria-hidden="true" /></button>}
-      <button type="button" className="close-search" onClick={close} aria-label="Close search">
+      <button type="button" className="close-search" onClick={close} aria-label="Close search (Esc)">
         <kbd aria-hidden="true">Esc</kbd>
       </button>
     </div>

@@ -34,11 +34,12 @@ export default function FileBrowser({ view, initial }: { view: View; initial?: W
   const workspaceId = orgId ?? userId ?? undefined;
   const matchesSession = initial && initial.userId === userId && initial.workspaceId === workspaceId;
   // An empty state can paint before Clerk loads. File names wait for a matching client session.
-  const initialFiles = matchesSession || (!isLoaded && initial?.files?.length === 0)
-    ? initial?.files : undefined;
+  const canShowEmptySnapshot = !isLoaded && initial?.files?.length === 0;
+  const initialFiles = matchesSession || canShowEmptySnapshot ? initial?.files : undefined;
+  const renderedWorkspace = canShowEmptySnapshot ? initial.workspaceId : workspaceId;
 
   return (
-    <WorkspaceFiles key={`${workspaceId ?? "loading"}-${view}`} view={view}
+    <WorkspaceFiles key={`${renderedWorkspace ?? "loading"}-${view}`} view={view}
       orgId={isAuthenticated ? workspaceId : undefined} loading={isLoading || !isLoaded}
       initialFiles={initialFiles} />
   );

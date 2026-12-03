@@ -38,8 +38,10 @@
   gap: 9px;
   padding-inline: 11px;
   color: var(--ink);
+  font-size: 13px;
+  font-weight: 680;
 }
-.search-trigger kbd, .workspace-search kbd {
+.workspace-search kbd {
   flex: none;
   font: 680 11px var(--ui-font);
   padding: 2px 5px;
@@ -379,7 +381,7 @@
   .library-folder { width: min(100%, 130px); }
   .workspace-heading .fs-button { padding-inline: 12px; }
   .workspace-switcher-slot { width: 117px; }
-  .search-trigger kbd { display: none; }
+  .search-trigger span { display: none; }
   .dashboard-brand, .account-controls { gap: 4px; }
   .filter-group { gap: 5px; }
   .filter-select select { font-size: 12px; padding-left: 9px; padding-right: 23px; }

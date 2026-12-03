@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { OrganizationSwitcher, UserButton, useAuth } from "@clerk/nextjs";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { usePathname } from "next/navigation";
@@ -31,6 +31,49 @@ function subscribeSidebar(listener: () => void) {
 
 function expandedOnServer() {
   return false;
+}
+
+function WorkspaceSwitcher() {
+  const slot = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const container = slot.current;
+    if (!container) return;
+
+    // Clerk supplies the switcher's name via aria-label and renders its current workspace separately.
+    function labelTrigger() {
+      const trigger = container?.querySelector<HTMLButtonElement>("button.workspace-trigger");
+      const workspace = trigger?.querySelector(".account-identifier")?.textContent?.trim();
+      if (!trigger || !workspace) return;
+      const label = `${workspace}, workspace switcher`;
+      if (trigger.getAttribute("aria-label") !== label) trigger.setAttribute("aria-label", label);
+    }
+
+    labelTrigger();
+    const observer = new MutationObserver(labelTrigger);
+    observer.observe(container, { subtree: true, childList: true, characterData: true, attributeFilter: ["aria-label"] });
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div ref={slot} className="workspace-switcher-slot">
+      <OrganizationSwitcher
+        appearance={{ elements: {
+          rootBox: "workspace-switcher",
+          organizationSwitcherTrigger: "workspace-trigger",
+          organizationPreviewTextContainer: "account-name",
+          organizationPreviewMainIdentifier: "account-identifier",
+          userPreviewTextContainer: "account-name",
+          userPreviewMainIdentifier: "account-identifier",
+          organizationSwitcherPopoverCard: "account-popover",
+          organizationSwitcherPopoverMain: "account-popover-main",
+          organizationSwitcherPreviewButton: "account-menu-row",
+          organizationSwitcherPopoverActionButton: "account-menu-row",
+          organizationSwitcherPopoverActionButtonIconBox: "account-menu-icon",
+        } }}
+      />
+    </div>
+  );
 }
 
 export function DashboardFrame({ children }: { children: React.ReactNode }) {
@@ -85,21 +128,7 @@ export function DashboardFrame({ children }: { children: React.ReactNode }) {
                 <WorkspaceSearchTrigger />
               </div>
               <div className="account-controls">
-                <div className="workspace-switcher-slot">
-                  <OrganizationSwitcher
-                    appearance={{ elements: {
-                      rootBox: "workspace-switcher",
-                      organizationSwitcherTrigger: "workspace-trigger",
-                      organizationPreviewTextContainer: "account-name",
-                      organizationPreviewMainIdentifier: "account-identifier",
-                      organizationSwitcherPopoverCard: "account-popover",
-                      organizationSwitcherPopoverMain: "account-popover-main",
-                      organizationSwitcherPreviewButton: "account-menu-row",
-                      organizationSwitcherPopoverActionButton: "account-menu-row",
-                      organizationSwitcherPopoverActionButtonIconBox: "account-menu-icon",
-                    } }}
-                  />
-                </div>
+                <WorkspaceSwitcher />
                 <AppearanceToggle />
                 <div className="account-avatar-slot">
                   <UserButton appearance={{ elements: {

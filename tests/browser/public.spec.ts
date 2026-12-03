@@ -23,6 +23,42 @@ test("opens Clerk's sign-in dialog on demand", async ({ page }) => {
   await expect(google).toBeVisible({ timeout: 15_000 });
 });
 
+test("filters with the first input typed before preview hydration", async ({ page }) => {
+  let releaseScripts!: () => void;
+  const pendingScripts = new Promise<void>((resolve) => { releaseScripts = resolve; });
+  await page.route(/\/_next\/.*\.js(?:\?|$)/, async (route) => {
+    await pendingScripts;
+    await route.continue();
+  });
+
+  const samples = page.getByRole("region", { name: "Sample documents" });
+  const search = samples.getByRole("textbox", { name: "Search sample files" });
+  try {
+    await page.goto("/#workspace", { waitUntil: "commit" });
+    await search.fill("Moodboard");
+    await expect(search).toHaveValue("Moodboard");
+    await expect(samples.locator(".preview-file")).toHaveCount(6);
+  } finally {
+    releaseScripts();
+  }
+  await expect(samples.locator(".preview-file")).toHaveCount(1);
+  await expect(samples.getByText("Moodboard.png")).toBeVisible();
+  await search.clear();
+  await expect(samples.locator(".preview-file")).toHaveCount(6);
+});
+
+test("lets keyboard users skip from the header to the main content", async ({ browserName, page }) => {
+  await page.goto("/");
+  const skip = page.getByRole("link", { name: "Skip to main content" });
+  // WebKit on macOS uses Option+Tab to include links in keyboard navigation.
+  await page.keyboard.press(browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab");
+  await expect(skip).toBeFocused();
+  await expect(skip).toBeInViewport();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("main")).toBeFocused();
+  await expect(page).toHaveURL(/#main-content$/);
+});
+
 test("opens the preview and lets visitors search and switch sample views", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Try the preview" }).click();
@@ -115,7 +151,7 @@ test("offers only Light and Dark and remembers the selected appearance", async (
 test("lets visitors inspect, favorite, trash and restore a file in the preview", async ({ page }) => {
   await page.goto("/#workspace");
   const preview = page.getByRole("region", { name: "Sample documents" });
-  const budget = preview.getByRole("button", { name: "Inspect Team budget.csv" });
+  const budget = preview.getByRole("button", { name: /^Team budget\.csv/ });
   await budget.focus();
   await page.keyboard.press("Enter");
   const details = preview.getByRole("region", { name: "Sample file details" });

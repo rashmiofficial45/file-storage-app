@@ -22,8 +22,9 @@ const formats = [
 export default function Home() {
   return (
     <>
+      <a className="skip-link" href="#main-content">Skip to main content</a>
       <Header />
-      <main id="main-content">
+      <main id="main-content" tabIndex={-1}>
         <section className="home-hero">
           <div className="hero-copy">
             <h1>Your files,<br /> in order.</h1>
