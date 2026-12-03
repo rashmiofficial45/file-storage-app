@@ -1,10 +1,19 @@
 "use client";
 
-import { useState } from "react";
-import { FolderClosed, Layers2, LayoutGrid, List, LockKeyhole, Search, Star, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { FolderClosed, Layers2, LayoutGrid, List, RotateCcw, Search, Star, Trash2, X } from "lucide-react";
 import { FileGlyph, fileTypeLabel, type FileKind } from "@/components/global/file-glyph";
 
-const files: { name: string; type: FileKind; date: string; size: string; starred?: boolean; trashed?: boolean }[] = [
+type SampleFile = {
+  name: string;
+  type: FileKind;
+  date: string;
+  size: string;
+  starred?: boolean;
+  trashed?: boolean;
+};
+
+const sampleFiles: SampleFile[] = [
   { name: "Project brief.pdf", type: "pdf", date: "Today", size: "1.2 MB", starred: true },
   { name: "Team budget.csv", type: "csv", date: "Yesterday", size: "48 KB" },
   { name: "Moodboard.png", type: "image", date: "Nov 28", size: "2.6 MB", starred: true },
@@ -19,29 +28,62 @@ const views = [
 ] as const;
 
 export function WorkspacePreview() {
+  const [files, setFiles] = useState(sampleFiles);
   const [view, setView] = useState<(typeof views)[number]["key"]>("all");
   const [search, setSearch] = useState("");
   const [grid, setGrid] = useState(false);
+  const [selectedName, setSelectedName] = useState<string>();
+  const [notice, setNotice] = useState("");
+  const glint = useRef<HTMLSpanElement>(null);
+  const frame = useRef(0);
+
+  useEffect(() => () => window.cancelAnimationFrame(frame.current), []);
+
+  function moveGlint(event: PointerEvent<HTMLDivElement>) {
+    if (event.pointerType !== "mouse" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const { clientX, clientY, currentTarget } = event;
+    window.cancelAnimationFrame(frame.current);
+    frame.current = window.requestAnimationFrame(() => {
+      const element = glint.current;
+      if (!element) return;
+      const bounds = currentTarget.getBoundingClientRect();
+      element.style.transform = `translate3d(${clientX - bounds.left}px, ${clientY - bounds.top}px, 0) translate(-50%, -50%)`;
+      element.style.opacity = "1";
+    });
+  }
+
+  function hideGlint() {
+    window.cancelAnimationFrame(frame.current);
+    if (glint.current) glint.current.style.opacity = "";
+  }
+
   const showing = files.filter((file) =>
     (view === "trash" ? file.trashed : !file.trashed && (view !== "favorites" || file.starred)) &&
     file.name.toLowerCase().includes(search.trim().toLowerCase()),
   );
+  const selected = showing.find(({ name }) => name === selectedName);
+
+  function updateSample(file: SampleFile, changes: Pick<SampleFile, "starred" | "trashed">, message: string) {
+    setFiles((previous) => previous.map((entry) => entry.name === file.name ? { ...entry, ...changes } : entry));
+    setNotice(message);
+  }
 
   return (
-    <div id="workspace" className="preview-stage" aria-label="Interactive workspace preview">
-      <div className="preview-window">
-        <div className="preview-titlebar">
-          <div className="preview-dots" aria-hidden="true"><i /><i /><i /></div>
-          <span><LockKeyhole size={12} /> Interactive preview</span>
-          <span className="preview-title-spacer" aria-hidden="true" />
-        </div>
+    <div id="workspace" className="preview-stage" aria-label="Interactive workspace preview"
+      onPointerMove={moveGlint} onPointerLeave={hideGlint}>
+      <div className="preview-window fs-glass">
+        <div className="preview-titlebar"><span>Workspace preview</span></div>
         <div className="preview-body">
           <aside className="preview-sidebar">
-            <div className="preview-workspace"><span><Layers2 size={16} /></span> Studio North</div>
+            <div className="preview-workspace"><span><Layers2 size={16} aria-hidden="true" /></span> Studio North</div>
             <p>Library</p>
             <nav aria-label="Preview library">
               {views.map(({ key, label, Icon }) => (
-                <button key={key} type="button" aria-pressed={key === view} onClick={() => setView(key)}>
+                <button key={key} type="button" aria-pressed={key === view} onClick={() => {
+                  setView(key);
+                  setSelectedName(undefined);
+                  setNotice("");
+                }}>
                   <Icon size={16} aria-hidden="true" /> {label}
                 </button>
               ))}
@@ -52,7 +94,10 @@ export function WorkspacePreview() {
               <div><div className="crumb">Studio North / Library</div><h2>{views.find(({ key }) => key === view)?.label}</h2></div>
               <label className="fs-search preview-search">
                 <Search size={15} aria-hidden="true" />
-                <input aria-label="Search sample files" placeholder="Search files" value={search} onChange={(event) => setSearch(event.target.value)} />
+                <input aria-label="Search sample files" placeholder="Search files" value={search} onChange={(event) => {
+                  setSearch(event.target.value);
+                  setSelectedName(undefined);
+                }} />
               </label>
             </div>
             <div className="preview-list-header">
@@ -62,24 +107,65 @@ export function WorkspacePreview() {
                 <button type="button" onClick={() => setGrid(true)} aria-pressed={grid} aria-label="Preview grid view"><LayoutGrid size={15} /></button>
               </div>
             </div>
+            <span role="status" className={notice ? "preview-status" : "sr-only"}>{notice}</span>
+            {selected && (
+              <section className="preview-details fs-glass" aria-label="Sample file details">
+                <div className="preview-details-main">
+                  <FileGlyph type={selected.type} />
+                  <div>
+                    <h3>{selected.name}</h3>
+                    <p>{fileTypeLabel(selected.type)} · {selected.size}</p>
+                  </div>
+                  <button type="button" className="fs-icon-button preview-close-details" aria-label="Close sample file"
+                    onClick={() => setSelectedName(undefined)}><X size={16} aria-hidden="true" /></button>
+                </div>
+                <div className="preview-details-actions">
+                  {selected.trashed ? (
+                    <button type="button" className="fs-button fs-secondary" onClick={() => {
+                      setSelectedName(undefined);
+                      updateSample(selected, { trashed: false }, "Sample file restored");
+                    }}><RotateCcw size={15} aria-hidden="true" /> Restore sample</button>
+                  ) : (
+                    <>
+                      <button type="button" className="fs-button fs-secondary" aria-pressed={Boolean(selected.starred)}
+                        onClick={() => {
+                          if (view === "favorites" && selected.starred) setSelectedName(undefined);
+                          updateSample(selected, { starred: !selected.starred }, selected.starred ? "Sample removed from Favorites" : "Sample added to Favorites");
+                        }}>
+                        <Star size={15} aria-hidden="true" /> Favorite sample
+                      </button>
+                      <button type="button" className="fs-button fs-secondary" onClick={() => {
+                        setSelectedName(undefined);
+                        updateSample(selected, { trashed: true }, "Sample file moved to Trash");
+                      }}><Trash2 size={15} aria-hidden="true" /> Move sample to Trash</button>
+                    </>
+                  )}
+                </div>
+              </section>
+            )}
             <div className={grid ? "preview-grid" : "preview-file-list"}>
               {!grid && <div className="preview-file-head"><span>Name</span><span>Added</span><span>Size</span></div>}
               {showing.map((file) => (
-                <div className="preview-file" key={file.name}>
-                  <div className="file-identity">
+                <button type="button" className="preview-file" key={file.name} aria-label={`Inspect ${file.name}`}
+                  aria-pressed={selectedName === file.name} onClick={() => {
+                    setNotice("");
+                    setSelectedName((name) => name === file.name ? undefined : file.name);
+                  }}>
+                  <span className="file-identity">
                     <FileGlyph type={file.type} />
                     <span className="file-title"><strong>{file.name}</strong><small>{fileTypeLabel(file.type)}</small></span>
-                    {file.starred && <Star size={13} className="favorite-star" aria-label="Favorited" />}
-                  </div>
+                    {file.starred && <Star size={13} className="favorite-star" aria-hidden="true" />}
+                  </span>
                   <span className="preview-file-date">{file.date}</span>
                   <span className="preview-file-size">{file.size}</span>
-                </div>
+                </button>
               ))}
-              {showing.length === 0 && <p className="preview-empty" role="status">No sample files match your search.</p>}
+              {showing.length === 0 && <p className="preview-empty" role="status">{search.trim() ? "No sample files match your search." : "No files in this sample view."}</p>}
             </div>
           </section>
         </div>
       </div>
+      <span ref={glint} className="preview-glint" aria-hidden="true" />
     </div>
   );
 }

@@ -26,7 +26,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           appearance={{
             variables: {
               colorPrimary: "var(--primary-fill)",
-              colorPrimaryForeground: "white",
+              colorPrimaryForeground: "var(--on-primary)",
               colorForeground: "var(--ink)",
               colorMuted: "var(--panel-soft)",
               colorMutedForeground: "var(--muted-ink)",

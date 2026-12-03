@@ -20,15 +20,17 @@ export default async function Home() {
       <main id="main-content">
         <section className="home-hero">
           <div className="hero-copy" data-enter>
-            <h1>Your files,<br /> <span>in order.</span></h1>
-            <p>A focused workspace for the PDFs, spreadsheets, and images you use every day.</p>
-            <div className="hero-actions">
-              <OpenWorkspace signedIn={Boolean(userId)}>
-                Open your workspace <ArrowRight aria-hidden="true" size={18} />
-              </OpenWorkspace>
-              <a className="fs-button fs-secondary" href="#workspace">
-                Try the preview <ArrowDown aria-hidden="true" size={17} />
-              </a>
+            <h1>Your files,<br /> in order.</h1>
+            <div className="hero-intro">
+              <p>A focused workspace for the PDFs, spreadsheets, and images you use every day.</p>
+              <div className="hero-actions">
+                <OpenWorkspace signedIn={Boolean(userId)}>
+                  Open your workspace <ArrowRight aria-hidden="true" size={18} />
+                </OpenWorkspace>
+                <a className="fs-button fs-secondary" href="#workspace">
+                  Try the preview <ArrowDown aria-hidden="true" size={17} />
+                </a>
+              </div>
             </div>
           </div>
           <WorkspacePreview />

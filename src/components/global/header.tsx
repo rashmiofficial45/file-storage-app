@@ -24,8 +24,8 @@ export default async function Header() {
   const { userId } = await auth();
 
   return (
-    <header className="site-header">
-      <div className="site-nav fs-glass">
+    <header className="site-header fs-glass">
+      <div className="site-nav">
         <Brand />
         <nav className="site-nav-links" aria-label="Main navigation">
           <Link href="/#workspace">Workspace</Link>

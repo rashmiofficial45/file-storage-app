@@ -1,26 +1,23 @@
-export type Appearance = "system" | "light" | "dark";
+export type Appearance = "light" | "dark";
 
 const storageKey = "filestore-appearance";
 const changeEvent = "filestore:appearance";
 
 export function initializeAppearance(key: string, eventName: string) {
   const root = document.documentElement;
-  const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
 
   function applyColorScheme() {
-    const choice = root.dataset.theme;
-    root.classList.toggle("dark", choice === "dark" || (choice !== "light" && systemDark.matches));
+    root.classList.toggle("dark", root.dataset.theme === "dark");
   }
 
   function readStoredTheme() {
     let saved: string | null = null;
     try { saved = localStorage.getItem(key); } catch {}
-    root.dataset.theme = saved === "light" || saved === "dark" ? saved : "system";
+    root.dataset.theme = saved === "dark" ? "dark" : "light";
   }
 
   readStoredTheme();
   applyColorScheme();
-  systemDark.addEventListener("change", applyColorScheme);
   window.addEventListener(eventName, applyColorScheme);
   window.addEventListener("storage", (event) => {
     if (event.key === key || event.key === null) {
@@ -33,8 +30,7 @@ export function initializeAppearance(key: string, eventName: string) {
 export const appearanceScript = `(${initializeAppearance.toString()})(${JSON.stringify(storageKey)},${JSON.stringify(changeEvent)});`;
 
 export function getAppearance(): Appearance {
-  const value = document.documentElement.dataset.theme;
-  return value === "light" || value === "dark" ? value : "system";
+  return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
 }
 
 export function setAppearance(appearance: Appearance) {

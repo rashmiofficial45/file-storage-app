@@ -79,22 +79,62 @@ test("denies signed-out requests for file contents", async ({ request }) => {
   expect(response.status()).toBe(401);
 });
 
-test("defaults to the system appearance and remembers a homepage theme override", async ({ page }) => {
+test("offers only Light and Dark and remembers the selected appearance", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
-  await expect(page.locator("html")).toHaveClass(/dark/);
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
   const appearance = page.getByRole("button", { name: "Appearance" });
   await appearance.click();
-  await page.getByRole("menuitemradio", { name: "Light" }).click();
-  await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
-  await expect(page.locator("html")).not.toHaveClass(/dark/);
-  await page.reload();
-  await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
-
-  await appearance.click();
-  await page.getByRole("menuitemradio", { name: "System" }).click();
-  await page.emulateMedia({ colorScheme: "light" });
-  await expect(page.locator("html")).not.toHaveClass(/dark/);
-  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(page.getByRole("menuitemradio")).toHaveCount(2);
+  await page.getByRole("menuitemradio", { name: "Dark", exact: true }).click();
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
   await expect(page.locator("html")).toHaveClass(/dark/);
+
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.reload();
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
+  await appearance.click();
+  await page.getByRole("menuitemradio", { name: "Light", exact: true }).click();
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
+});
+
+test("lets visitors inspect, favorite, trash and restore a file in the preview", async ({ page }) => {
+  await page.goto("/#workspace");
+  const preview = page.getByRole("region", { name: "Sample documents" });
+  const budget = preview.getByRole("button", { name: "Inspect Team budget.csv" });
+  await budget.focus();
+  await page.keyboard.press("Enter");
+  const details = preview.getByRole("region", { name: "Sample file details" });
+  await expect(details.getByRole("heading", { name: "Team budget.csv" })).toBeVisible();
+
+  const favorite = details.getByRole("button", { name: "Favorite sample" });
+  await favorite.click();
+  await expect(favorite).toHaveAttribute("aria-pressed", "true");
+  const library = page.getByRole("navigation", { name: "Preview library" });
+  await library.getByRole("button", { name: "Favorites" }).click();
+  await expect(budget).toBeVisible();
+
+  await budget.click();
+  await details.getByRole("button", { name: "Move sample to Trash" }).click();
+  await expect(budget).toHaveCount(0);
+  await library.getByRole("button", { name: "Trash" }).click();
+  await budget.click();
+  await details.getByRole("button", { name: "Restore sample" }).click();
+  await expect(budget).toHaveCount(0);
+  await library.getByRole("button", { name: "All files" }).click();
+  await expect(budget).toBeVisible();
+});
+
+test("moves the preview glass highlight with the cursor and honors reduced motion", async ({ page, isMobile }) => {
+  test.skip(isMobile, "The cursor highlight is for mouse input.");
+  await page.goto("/#workspace");
+  const preview = page.locator("#workspace");
+  const glint = preview.locator(".preview-glint");
+  await preview.hover({ position: { x: 45, y: 25 } });
+  await expect(glint).toHaveCSS("opacity", "1");
+  const initial = await glint.evaluate((element) => element.style.transform);
+  await preview.hover({ position: { x: 180, y: 50 } });
+  await expect.poll(() => glint.evaluate((element) => element.style.transform)).not.toBe(initial);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(glint).toBeHidden();
 });

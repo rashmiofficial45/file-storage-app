@@ -1,6 +1,11 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 test.use({ baseURL: "http://127.0.0.1:3218" });
+
+async function openLibrary(page: Page, mobile: boolean, name: string) {
+  if (mobile) await page.getByRole("button", { name: "Open sidebar" }).click();
+  await page.getByRole("navigation", { name: "Library", exact: true }).getByRole("link", { name }).click();
+}
 
 test("uses keyboard search, type filters and grid layout in the workspace", async ({ page }) => {
   await page.goto("/dashboard/files");
@@ -21,7 +26,7 @@ test("uses keyboard search, type filters and grid layout in the workspace", asyn
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(() => window.innerWidth));
 });
 
-test("exposes owner-only actions and completes the Trash and restore flow", async ({ page }) => {
+test("exposes owner-only actions and completes the Trash and restore flow", async ({ page, isMobile }) => {
   await page.goto("/dashboard/files");
   await page.getByRole("button", { name: "Actions for Team budget.csv" }).focus();
   await page.keyboard.press("Enter");
@@ -35,12 +40,12 @@ test("exposes owner-only actions and completes the Trash and restore flow", asyn
   await confirm.getByRole("button", { name: "Move to Trash" }).click();
   await expect(page.getByRole("link", { name: "Project brief.pdf" })).toHaveCount(0);
 
-  await page.getByRole("navigation", { name: "Library", exact: true }).getByRole("link", { name: "Trash" }).click();
+  await openLibrary(page, isMobile, "Trash");
   await expect(page.getByText("Project brief.pdf")).toBeVisible();
   await page.getByRole("button", { name: /Restore Project brief.pdf/ }).click();
   await expect(page.getByRole("heading", { name: "Trash is empty" })).toBeVisible();
 
-  await page.getByRole("navigation", { name: "Library", exact: true }).getByRole("link", { name: "Favorites" }).click();
+  await openLibrary(page, isMobile, "Favorites");
   await expect(page.getByRole("link", { name: "Project brief.pdf" })).toBeVisible();
 });
 
@@ -71,23 +76,41 @@ test("shows upload validation and recovers from a failed upload", async ({ page 
   await expect(page.getByText("File uploaded", { exact: true })).toBeVisible();
 });
 
-test("collapses the sidebar, remembers it on navigation, and expands it from the header", async ({ page, isMobile }) => {
+test("aligns the workspace and gives the sidebar the full viewport height", async ({ page, isMobile }) => {
   await page.goto("/dashboard/files");
+  const heading = page.getByRole("heading", { name: "All files", exact: true });
+  const toggle = page.getByRole("button", { name: isMobile ? "Open sidebar" : "Collapse sidebar" });
+  await expect(toggle).toBeVisible();
+  const button = (await toggle.boundingBox())!;
+  expect((await heading.boundingBox())!.x).toBeCloseTo(button.x, 0);
+  const viewportHeight = await page.evaluate(() => window.innerHeight);
   const sidebar = page.locator("#dashboard-sidebar");
-  const collapse = page.getByRole("button", { name: "Collapse sidebar" });
-  await expect(collapse).toHaveAttribute("aria-expanded", "true");
-  await expect(sidebar.getByRole("link", { name: "All files" })).toBeVisible();
 
-  await collapse.click();
-  const expand = page.getByRole("button", { name: "Expand sidebar" });
-  await expect(expand).toHaveAttribute("aria-expanded", "false");
   if (isMobile) {
     await expect(sidebar).toBeHidden();
-  } else {
-    await expect(sidebar).toBeVisible();
-    await expect(sidebar.getByRole("link", { name: "All files" })).toBeVisible();
-    await expect(sidebar.getByText("All files")).toBeHidden();
+    await toggle.click();
+    const drawer = page.getByRole("dialog", { name: "Workspace navigation" });
+    await expect(drawer).toBeVisible();
+    expect((await drawer.boundingBox())!.y).toBe(0);
+    expect((await drawer.boundingBox())!.height).toBe(viewportHeight);
+    await drawer.getByRole("link", { name: "Favorites" }).click();
+    await expect(drawer).toBeHidden();
+    await expect(page.getByRole("heading", { name: "Favorites", exact: true })).toBeVisible();
+    await toggle.click();
+    await drawer.getByRole("button", { name: "Close" }).click();
+    await expect(toggle).toBeFocused();
+    return;
   }
+
+  expect((await sidebar.boundingBox())!.y).toBe(0);
+  expect((await sidebar.boundingBox())!.height).toBe(viewportHeight);
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await toggle.click();
+  const expand = page.getByRole("button", { name: "Expand sidebar" });
+  await expect(expand).toHaveAttribute("aria-expanded", "false");
+  await expect(sidebar.getByRole("link", { name: "All files" })).toBeVisible();
+  await expect(sidebar.getByText("All files")).toBeHidden();
+  expect((await sidebar.boundingBox())!.height).toBe(viewportHeight);
 
   await page.goto("/dashboard/favourites");
   await expect(expand).toBeVisible();
@@ -117,7 +140,5 @@ test("remembers explicit light and dark choices and themes each file format", as
   await page.getByRole("menuitemradio", { name: "Light" }).click();
   await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
   await appearance.click();
-  await page.getByRole("menuitemradio", { name: "System" }).click();
-  await expect(page.locator("html")).toHaveCSS("color-scheme", "light dark");
-  await expect(page.locator(".dashboard-shell")).toHaveCSS("color", "rgb(237, 243, 255)");
+  await expect(page.getByRole("menuitemradio")).toHaveCount(2);
 });
