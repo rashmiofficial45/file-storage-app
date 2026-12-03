@@ -4,7 +4,7 @@ FileStore gives personal and team workspaces a searchable library for PDF, CSV, 
 
 ## Local setup
 
-Use Node.js 22.13 or newer. Install the packages with `npm ci`, then set the Next.js values from [.env.example](.env.example) in `.env.local`.
+Use Node.js 22.x (22.13 or newer). Install the packages with `npm ci`, then set the Next.js values from [.env.example](.env.example) in `.env.local`.
 
 1. Configure the Clerk `convex` JWT template. Its issuer should match the Clerk hostname on the Convex deployment.
 2. Set `CLERK_HOSTNAME` (without `https://`) and `CLERK_WEBHOOK_SECRET` on the Convex deployment. Local shell environment and Vercel variables are separate from Convex environment variables.
