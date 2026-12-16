@@ -24,23 +24,27 @@ export function OpenWorkspace({ className = "fs-button fs-primary", children }: 
 export default function Header() {
   const { userId } = useAuth();
   return (
-    <header className="site-header fs-glass">
+    <header className="site-header">
       <div className="site-nav">
         <Brand />
         <nav className="site-nav-links" aria-label="Main navigation">
-          <Link href="/#workspace">Workspace</Link>
-          <Link href="/#workflow">Workflow</Link>
+          <a href="#workspace">Live preview</a>
+          <a href="#workflow">Features</a>
+          <a href="#faq">FAQ</a>
         </nav>
         <div className="site-nav-actions">
           <AppearanceToggle />
-          {!userId && (
+          {userId ? (
+            <Link className="fs-button fs-dark" href="/dashboard/files">
+              Workspace <ArrowUpRight aria-hidden="true" size={16} />
+            </Link>
+          ) : (
             <SignInButton mode="modal">
-              <button type="button" className="fs-button fs-plain">Sign in</button>
+              <button type="button" className="fs-button fs-dark">
+                Sign in <ArrowUpRight aria-hidden="true" size={16} />
+              </button>
             </SignInButton>
           )}
-          <OpenWorkspace className="fs-button fs-dark">
-            Open workspace <ArrowUpRight aria-hidden="true" size={15} />
-          </OpenWorkspace>
         </div>
       </div>
     </header>

@@ -38,6 +38,14 @@ export function WorkspacePreview() {
   const SidebarIcon = sidebarOpen ? PanelLeftClose : PanelLeftOpen;
   const [selectedName, setSelectedName] = useState<string>();
   const [notice, setNotice] = useState("");
+  const selectedRow = useRef<HTMLButtonElement | null>(null);
+  const focusDetails = useCallback((panel: HTMLElement | null) => panel?.focus(), []);
+
+  function closeDetails() {
+    setSelectedName(undefined);
+    selectedRow.current?.focus();
+  }
+
   const glint = useRef<HTMLSpanElement>(null);
   const frame = useRef(0);
   // The server-rendered input can receive text before the preview hydrates.
@@ -47,7 +55,7 @@ export function WorkspacePreview() {
 
   useEffect(() => () => window.cancelAnimationFrame(frame.current), []);
 
-  function moveGlint(event: PointerEvent<HTMLDivElement>) {
+  function moveGlint(event: PointerEvent<HTMLElement>) {
     if (event.pointerType !== "mouse" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const { clientX, clientY, currentTarget } = event;
     window.cancelAnimationFrame(frame.current);
@@ -77,17 +85,17 @@ export function WorkspacePreview() {
   }
 
   return (
-    <div id="workspace" className="preview-stage" aria-label="Interactive workspace preview"
+    <section id="workspace" className="preview-stage" aria-label="Interactive workspace preview"
       onPointerMove={moveGlint} onPointerLeave={hideGlint}>
-      <div className="preview-window fs-glass">
+      <div className="preview-window">
         <div className="preview-titlebar">
-          <button type="button" className="fs-icon-button fs-glass preview-sidebar-toggle" aria-controls="preview-sidebar"
+          <button type="button" className="fs-icon-button preview-sidebar-toggle" aria-controls="preview-sidebar"
             aria-expanded={sidebarOpen} aria-label={sidebarOpen ? "Hide preview sidebar" : "Show preview sidebar"}
             onClick={() => setSidebarOpen(!sidebarOpen)}>
             <SidebarIcon size={18} aria-hidden="true" />
           </button>
-          <span>FileStore preview</span>
-          <span className="preview-demo-label">Sample files</span>
+          <span className="preview-label">Live preview</span>
+          <span className="preview-demo-label">Sample files<span> · No sign-in required</span></span>
         </div>
         <div className="preview-body" data-sidebar={sidebarOpen ? "open" : "closed"}>
           <aside className="preview-sidebar" id="preview-sidebar" hidden={!sidebarOpen}>
@@ -115,7 +123,10 @@ export function WorkspacePreview() {
               </label>
             </div>
             <div className="preview-list-header">
-              <span>{showing.length} {showing.length === 1 ? "file" : "files"}</span>
+              <span>
+                {showing.length} {showing.length === 1 ? "file" : "files"}
+                {!selected && showing.length > 0 && <span className="preview-hint">Select a file for options</span>}
+              </span>
               <div className="view-switch fs-glass" role="group" aria-label="Preview layout">
                 <button type="button" onClick={() => setGrid(false)} aria-pressed={!grid} aria-label="Preview list view"><List size={16} /></button>
                 <button type="button" onClick={() => setGrid(true)} aria-pressed={grid} aria-label="Preview grid view"><LayoutGrid size={15} /></button>
@@ -123,7 +134,10 @@ export function WorkspacePreview() {
             </div>
             <span role="status" className={notice ? "preview-status" : "sr-only"}>{notice}</span>
             {selected && (
-              <section className="preview-details fs-glass fs-panel-enter" aria-label="Sample file details" key={selected.name}>
+              <section className="preview-details fs-glass fs-panel-enter" aria-label="Sample file details" key={selected.name}
+                ref={focusDetails} tabIndex={-1} onKeyDown={(event) => {
+                  if (event.key === "Escape") closeDetails();
+                }}>
                 <div className="preview-details-main">
                   <FileGlyph type={selected.type} />
                   <div>
@@ -131,7 +145,7 @@ export function WorkspacePreview() {
                     <p>{fileTypeLabel(selected.type)} · {selected.size}</p>
                   </div>
                   <button type="button" className="fs-icon-button preview-close-details" aria-label="Close sample file"
-                    onClick={() => setSelectedName(undefined)}><X size={16} aria-hidden="true" /></button>
+                    onClick={closeDetails}><X size={16} aria-hidden="true" /></button>
                 </div>
                 <div className="preview-details-actions">
                   {selected.trashed ? (
@@ -161,7 +175,8 @@ export function WorkspacePreview() {
               {!grid && <div className="preview-file-head"><span>Name</span><span>Added</span><span>Size</span></div>}
               {showing.map((file) => (
                 <button type="button" className="preview-file" key={file.name}
-                  aria-pressed={selectedName === file.name} onClick={() => {
+                  aria-pressed={selectedName === file.name} onClick={(event) => {
+                    selectedRow.current = event.currentTarget;
                     setNotice("");
                     setSelectedName((name) => name === file.name ? undefined : file.name);
                   }}>
@@ -182,6 +197,6 @@ export function WorkspacePreview() {
       <div className="preview-glint-boundary" aria-hidden="true">
         <span ref={glint} className="preview-glint" />
       </div>
-    </div>
+    </section>
   );
 }

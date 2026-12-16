@@ -1,4 +1,22 @@
 import { expect, test } from "@playwright/test";
+import { MAX_UPLOAD_BYTES, TRASH_RETENTION_DAYS } from "../../convex/filePolicy";
+
+test("shows the folder artwork and explains file limits and recovery before sign-up", async ({ page }) => {
+  await page.goto("/");
+  const artwork = page.locator(".home-hero img");
+  await expect(artwork).toBeVisible();
+  await expect.poll(() => artwork.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+
+  await page.getByRole("navigation", { name: "Footer navigation" }).getByRole("link", { name: "FAQ" }).click();
+  await expect(page).toHaveURL(/#faq$/);
+  const faq = page.locator("#faq");
+  const formats = faq.getByText("Which files can I upload?");
+  await formats.focus();
+  await page.keyboard.press("Enter");
+  await expect(faq.getByText(new RegExp(`PDF.*CSV.*PNG.*JPEG.*${MAX_UPLOAD_BYTES / 1024 ** 2} MB`))).toBeVisible();
+  await faq.getByText("Can I recover a deleted file?").click();
+  await expect(faq.getByText(new RegExp(`Trash.*${TRASH_RETENTION_DAYS} days`))).toBeVisible();
+});
 
 test("renders the redesigned homepage without horizontal overflow", async ({ page }) => {
   const errors: string[] = [];
@@ -156,6 +174,11 @@ test("lets visitors inspect, favorite, trash and restore a file in the preview",
   await page.keyboard.press("Enter");
   const details = preview.getByRole("region", { name: "Sample file details" });
   await expect(details.getByRole("heading", { name: "Team budget.csv" })).toBeVisible();
+  await expect(details).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(details).toBeHidden();
+  await expect(budget).toBeFocused();
+  await page.keyboard.press("Enter");
 
   const favorite = details.getByRole("button", { name: "Favorite sample" });
   await favorite.click();
