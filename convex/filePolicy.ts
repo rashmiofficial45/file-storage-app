@@ -26,6 +26,14 @@ export function cleanFileName(name: string) {
   return name.trim().replace(/[\u0000-\u001f\u007f/\\]/g, "-");
 }
 
+export function defaultUploadName(name: string) {
+  const extension = name.slice(name.lastIndexOf("."));
+  const stem = name.slice(0, -extension.length);
+  const clipped = stem.slice(0, MAX_FILE_NAME_LENGTH - extension.length);
+  // A byte-safe upload header needs complete Unicode characters.
+  return clipped.replace(/[\uD800-\uDBFF]$/, "") + extension;
+}
+
 export function matchesFileContent(bytes: Uint8Array, format: FileFormat) {
   const startsWith = (signature: number[]) => signature.every((byte, i) => bytes[i] === byte);
 

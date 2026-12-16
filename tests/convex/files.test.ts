@@ -4,7 +4,7 @@ import { convexTest } from "convex-test";
 import { describe, expect, it } from "vitest";
 import { api, internal } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
-import { MAX_UPLOAD_BYTES, TRASH_RETENTION_MS } from "../../convex/filePolicy";
+import { defaultUploadName, MAX_UPLOAD_BYTES, TRASH_RETENTION_MS } from "../../convex/filePolicy";
 import schema from "../../convex/schema";
 
 const modules = import.meta.glob("../../convex/**/*.ts");
@@ -258,6 +258,15 @@ describe("workspace access", () => {
 });
 
 describe("upload validation", () => {
+  it("keeps automatically shortened Unicode file names safe to encode for upload", () => {
+    const prefix = "a".repeat(115);
+    const clipped = defaultUploadName(prefix + "🧪-experiment.pdf");
+    expect(clipped).toBe(prefix + ".pdf");
+    expect(() => encodeURIComponent(clipped)).not.toThrow();
+    expect(defaultUploadName("a".repeat(114) + "🧪-experiment.pdf")).toBe("a".repeat(114) + "🧪.pdf");
+    expect(defaultUploadName("架構設計-🧪.pdf")).toBe("架構設計-🧪.pdf");
+  });
+
   it("rejects a file whose extension and content do not agree", async () => {
     const { owner, requestUpload } = await setup();
     expect((await requestUpload("Invalid.pdf", csv)).status).toBe(415);

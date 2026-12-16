@@ -9,7 +9,7 @@ import {
 import { useToast } from "@/components/ui/use-toast";
 import { convexSiteUrl } from "@/lib/convex-site";
 import {
-  cleanFileName, getFormat, MAX_FILE_NAME_LENGTH, MAX_UPLOAD_BYTES, UPLOAD_ACCEPT,
+  cleanFileName, defaultUploadName, getFormat, MAX_FILE_NAME_LENGTH, MAX_UPLOAD_BYTES, UPLOAD_ACCEPT,
 } from "../../../../convex/filePolicy";
 
 function getUploadName(file: File, name: string) {
@@ -105,9 +105,7 @@ export default function UploadButton({ orgId }: { orgId: string }) {
       return;
     }
     setFile(next);
-    const extension = next.name.slice(next.name.lastIndexOf("."));
-    const base = next.name.slice(0, -extension.length);
-    setName(base.slice(0, MAX_FILE_NAME_LENGTH - extension.length) + extension);
+    setName(defaultUploadName(next.name));
     setError("");
   }
 
