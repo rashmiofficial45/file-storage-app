@@ -15,9 +15,15 @@ const manrope = localFont({
   adjustFontFallback: false,
 });
 
+const title = "FileStore — Your files, in order";
+const description = "A focused file workspace for your PDFs, spreadsheets, and images.";
+
 export const metadata: Metadata = {
-  title: { default: "FileStore — Your files, in order", template: "%s · FileStore" },
-  description: "A focused file workspace for your PDFs, spreadsheets, and images.",
+  metadataBase: new URL("https://files.rashmiranjanparija.in"),
+  title: { default: title, template: "%s · FileStore" },
+  description,
+  openGraph: { type: "website", siteName: "FileStore", title, description },
+  twitter: { card: "summary_large_image", title, description },
   other: { "page-type": "software", "site-kind": "software" },
   icons: { icon: "/filestore.svg" },
 };

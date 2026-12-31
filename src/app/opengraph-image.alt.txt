@@ -1,0 +1,1 @@
+FileStore: a blue folder holding a PDF, a spreadsheet, and a photo
