@@ -6,7 +6,7 @@ Thank you for your interest in contributing to File Storage App! This document p
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 22.13 or later in the 22.x line
 - npm or yarn
 - Git
 - Basic knowledge of React, Next.js, and TypeScript
@@ -23,7 +23,7 @@ Thank you for your interest in contributing to File Storage App! This document p
 ### Code Style
 
 - Use TypeScript for all new code
-- Follow the existing code formatting (Prettier is configured)
+- Match the formatting of the surrounding code and run `npm run lint` (ESLint)
 - Use meaningful variable and function names
 - Add JSDoc comments for complex functions
 - Keep functions small and focused
@@ -97,7 +97,7 @@ Help improve documentation by:
 
 ### Key Technologies
 
-- **Frontend**: Next.js 14, React 18, TypeScript
+- **Frontend**: Next.js 16, React 19, TypeScript
 - **Backend**: Convex (BaaS)
 - **Auth**: Clerk
 - **Styling**: Tailwind CSS, Radix UI
