@@ -1,6 +1,48 @@
 # FileStore
 
+**A shared file workspace that updates live and gives you 30 days to undo a deletion.**
+
 FileStore gives personal and team workspaces a searchable library for PDF, CSV, PNG, and JPEG files. It supports favorites, live workspace updates, private downloads, and 30-day Trash recovery.
+
+**[Try the live preview](https://files.rashmiranjanparija.in/#workspace)** (no account needed) · [Open FileStore](https://files.rashmiranjanparija.in/) · [Performance case study](https://www.rashmiranjanparija.in/case-studies/lighthouse)
+
+![FileStore live preview listing sample PDF, CSV and image files](docs/screenshots/workspace-preview.webp)
+
+## What it does
+
+| Feature | How it works |
+| --- | --- |
+| Live updates | Convex subscriptions refresh every open workspace when a file is added, trashed or restored. |
+| Private downloads | The server checks workspace membership on every download request. |
+| Safe uploads | The server checks file type, content signature and size (10 MB limit) before saving a file. |
+| Trash and restore | Owners and workspace admins can restore files for 30 days. A scheduled job then removes them. |
+| Team access | Clerk organizations supply members and roles, synced to Convex through signed webhooks. |
+
+## Results
+
+Rendering the first file list on the server cut the wait on the signed-in dashboard.
+
+| Signed-in dashboard | Lighthouse Performance | Largest Contentful Paint |
+| --- | --- | --- |
+| Mobile | 88 → **100** | 3.98 s → **0.84 s** |
+| Desktop | 99 → **100** | 0.85 s → **0.29 s** |
+
+These are medians of three cold-cache Lighthouse 13.7 lab runs on production, using a test account with an empty workspace. Real-world speed varies. [Method and changes](https://www.rashmiranjanparija.in/case-studies/lighthouse)
+
+## How it works
+
+```mermaid
+flowchart LR
+  U[Browser] --> N[Next.js]
+  U -->|Sign in| K[Clerk]
+  U <-->|Live queries and uploads| C[Convex functions]
+  N -->|First file list and checked downloads| C
+  K -->|Signed webhooks| C
+  C --> D[(Convex database and file storage)]
+  J[Cleanup job] --> C
+```
+
+**Stack** · Next.js 16, React 19, TypeScript, Convex, Clerk, Tailwind CSS, Radix UI, Vitest, Playwright
 
 ## Local setup
 
@@ -42,3 +84,7 @@ Workspace membership controls listing, uploads, and access to file bytes. File o
 The cleanup job deletes files after 30 days in Trash. Legacy entries without a deletion date receive a fresh recovery window when the cleanup job first processes them.
 
 Deploy the Next.js and Convex changes together. Verify the Clerk deletion webhook is enabled and reconcile membership records that predate it. Downloads from the new app check access on every request. Storage URLs already issued by older builds stay valid until their storage IDs are changed. To revoke those URLs on an existing deployment, page through `files:listLegacyFiles` and invoke the internal action `files:rotateLegacyStorage` with each returned `fileId`. It copies the blob, updates all file records referring to it, then removes the old blob. Review any `unavailable` result before proceeding with that item.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
